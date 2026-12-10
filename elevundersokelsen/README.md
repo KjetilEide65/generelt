@@ -46,6 +46,14 @@ Videregående ligger på `#videregaende` og grunnskole på `#grunnskole`.
   vises den (den finnes bare på ungdomstrinnet), men er holdt utenfor snittet.
 - Tall Udir har skjermet av personvernhensyn vises som «–».
 
+## Skolegrupper
+
+`grupper.json` definerer gruppene som kan velges i listen «Alle skoler» (Akademiet, Danielsen, NTG,
+Wang, Montessori, Steiner osv.). En skole er med hvis navnet passer med gruppens mønster eller
+organisasjonsnummeret står i listen. «Kristne friskoler (KFF)» er medlemmene i Kristne Friskolers
+Forbund, koblet for hånd mot medlemslisten på kff.no 10.12.2026; den må oppdateres når listen
+endres. Kjør `bygg.py` på nytt etter endringer.
+
 ## Publisere som nettside (GitHub Pages)
 
 Arbeidsflyten `.github/workflows/publiser-nettside.yml` legger ut `nettside/` på GitHub Pages

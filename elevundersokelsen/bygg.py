@@ -4,7 +4,7 @@
 Bruk:  python3 bygg.py <vgs|grunnskole> <mappe med rådata> <utmappe, f.eks. nettside/data/vgs>
 
 Lager, i utmappen:
-  meta.json                 skoleår, trinn, mål, fylker, kommuner og skoler (lastes ved oppstart)
+  meta.json                 skoleår, trinn, mål, fylker, kommuner, skolegrupper og skoler (lastes ved oppstart)
   ind_<trinn>.json          indikatorer, snitt, mobbing og deltakelse for alle enheter på ett trinn
   sp_<fylke>_<trinn>.json   enkeltspørsmål for skolene (og kommunene) i ett fylke, lastes ved behov
   sp_felles_<trinn>.json    enkeltspørsmål for hele landet og fylkene
@@ -13,6 +13,7 @@ import collections
 import csv
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -214,6 +215,16 @@ def main():
                       "s": d["sist"], "t": [t for t in alle_trinn if t in har_trinn[e]]}
                      for e, d in enheter.items() if d["nivaa"] == "skole" and har_trinn[e]),
                     key=lambda s: (s["navn"], s["id"]))
+    # Skolegrupper (kjeder, pedagogisk retning, livssyn) fra grupper.json.
+    grupper = json.loads((Path(__file__).parent / "grupper.json").read_text(encoding="utf-8"))["grupper"]
+    antall_i = collections.Counter()
+    for g in grupper:
+        monster = re.compile(g["monster"], re.I) if g.get("monster") else None
+        orgnr = set(g.get("orgnr", []))
+        for s in skoler:
+            if s["id"] in orgnr or (monster and monster.search(s["navn"])):
+                s.setdefault("g", []).append(g["id"])
+                antall_i[g["id"]] += 1
     kommunenavn = {e[1:]: d["navn"] for e, d in enheter.items() if d["nivaa"] == "kommune"}
     for s in skoler:
         if s["k"]:
@@ -227,7 +238,10 @@ def main():
         "trinn": [{"kode": t, "navn": K["trinn"][t]} for t in alle_trinn], "prog": K["prog"],
         "maal": [{"id": k, "navn": m["navn"], "type": m["type"], "gruppe": m["gruppe"],
                   "sp": [{"id": q, "navn": n} for q, n in m["sp"].items()]} for k, m in maal.items()],
-        "fylker": fylker, "kommuner": kommuner, "skoler": skoler,
+        "fylker": fylker, "kommuner": kommuner,
+        "grupper": [{"id": g["id"], "navn": g["navn"], "merknad": g.get("merknad", ""), "n": antall_i[g["id"]]}
+                    for g in grupper if antall_i[g["id"]]],
+        "skoler": skoler,
     })
     for t in alle_trinn:
         skriv(ut / f"ind_{t}.json", {"v": ind[t], "n": svar[t]})

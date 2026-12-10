@@ -145,6 +145,10 @@ svg .verdi{fill:var(--blekk);font-weight:600}
 .stolpe u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--blekk)}
 .merke{display:inline-block;font-size:11px;border:1px solid var(--linje2);border-radius:4px;padding:0 5px;color:var(--blekk2);margin-left:6px;white-space:nowrap}
 .status{padding:28px;text-align:center;color:var(--blekk2)}
+.handling{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.handling:empty{display:none}
+.knapp{font:600 14px var(--tekst);color:var(--flate);background:var(--aksent);border:0;border-radius:7px;padding:8px 14px;cursor:pointer}
+.knapp:hover{filter:brightness(1.08)}
 .liste tr.flere td{text-align:center;background:var(--plan);font-size:13px;color:var(--blekk2)}
 .liste tr.flere button{font:600 13.5px var(--tekst);color:var(--aksent);background:var(--flate);border:1px solid var(--linje2);border-radius:7px;padding:6px 14px;cursor:pointer;margin-left:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -202,14 +206,16 @@ svg .verdi{fill:var(--blekk);font-weight:600}
     </div>
     <div class="verktoy">
       <div class="felt" id="felt-ltrinn"><label for="l-trinn">Trinn i listen</label><select id="l-trinn"></select></div>
+      <div class="felt"><label for="l-gruppe">Skolegruppe</label><select id="l-gruppe"></select></div>
       <div class="felt"><label for="l-fylke">Fylke</label><select id="l-fylke"></select></div>
       <div class="felt" id="felt-kommune"><label for="l-kommune">Kommune</label><select id="l-kommune"></select></div>
       <div class="felt"><label for="l-eier">Eierform</label><select id="l-eier"><option value="">Alle</option><option value="O">Offentlig</option><option value="P">Privat</option></select></div>
       <div class="felt"><label for="l-svar">Antall svar</label><select id="l-svar"><option value="0">Alle</option><option value="10">Minst 10</option><option value="20">Minst 20</option><option value="50">Minst 50</option></select></div>
       <div class="felt"><label for="l-sok">Navn inneholder</label><input type="search" id="l-sok" autocomplete="off"></div>
     </div>
+    <div class="handling" id="l-handling"></div>
     <div class="liste"><table id="liste"></table></div>
-    <p class="note">Klikk på en skole for å legge den til i eller fjerne den fra sammenligningen. Plassen gjelder blant alle skoler i landet med tall. Den svarte streken viser nivået for det du sammenligner med.</p>
+    <p class="note">Klikk på en skole for å legge den til i eller fjerne den fra sammenligningen. Velger du en skolegruppe eller snevrer inn på annen måte, kan du sammenligne alle skolene i utvalget samlet. Plassen gjelder blant alle skoler i landet med tall. Den svarte streken viser nivået for det du sammenligner med.</p>
   </section>
 
   <p class="note" id="kilde"></p>
@@ -259,9 +265,8 @@ const trinnTekst=()=>erAlle()?"alle trinn":trinnNavn(T.trinn);
 const kortTrinn=k=>D.kommuner.length?k+".":trinnNavn(k);
 /* Trinnene en skole har tall for i det valgte skoleåret. */
 function skoleTrinn(id){return trinnKoder().filter(k=>antall(id,T.aar,k)!=null||D.maal.some(m=>verdi(id,m.id,T.aar,false,k)!=null));}
-/* Akademiets skoler, som er startvalget. NRG-skolene hører med selv om navnet ikke begynner med «Akademiet». */
-const EGNE=/^(akademiet|norges realfags(gymnas|ungdomsskole))/i;
-const EGNE_FOER=/^akademiet/i;   // startvalget slik det var før NRG-skolene kom med
+/* Startvalget er skolene i gruppen «akademiet» (se grupper.json). Før NRG-skolene kom med, var det navn på «Akademiet». */
+const EGNE_FOER=/^akademiet/i;
 /* «5.–7. trinn» for sammenhengende årstrinn, ellers navnene etter hverandre. */
 function trinnListe(koder){
   const n=koder.map(Number);
@@ -296,7 +301,8 @@ async function lastNivaa(nokkel){
   const forste=K.trinnValg.find(k=>koder.includes(k))||koder[0];
   const t={skoler:[],aar:siste,trinn:forste,listeTrinn:forste,prog:"A",ref:"I",maal:meta.maal[0].id,apne:{}};
   // Startvalg: Akademiets skoler med tall siste skoleår, på det trinnet flest av dem har.
-  const egne=meta.skoler.filter(k=>EGNE.test(k.navn)&&k.s===siste);
+  meta.grupper=meta.grupper||[];
+  const egne=meta.skoler.filter(k=>(k.g||[]).includes("akademiet")&&k.s===siste);
   if(l){
     t.skoler=(l.skoler||[]).filter(id=>a.skole[id]);
     // Den som fortsatt står på det gamle startvalget, får det nye.
@@ -391,6 +397,7 @@ function fyllFiltre(){
   fyll("ref",refValg,T.ref);
   if($("ref").value!==T.ref){T.ref="I";$("ref").value="I";}
   fyll("maal",D.maal.map(m=>opt(m.id,m.navn)),T.maal);
+  fyll("l-gruppe",[opt("","Alle"),...D.grupper.map(g=>opt(g.id,g.navn))],"");
   fyll("l-fylke",[opt("","Alle fylker"),...aktive.map(f=>opt(f.kode,f.navn))],"");
   $("felt-kommune").hidden=!D.kommuner.length;fyllKommuner();
   $("l-eier").value="";$("l-svar").value="0";$("l-sok").value="";
@@ -408,7 +415,7 @@ function bindFiltre(){
   $("trinn").addEventListener("change",e=>byttTrinn(e.target.value));
   const nyListe=()=>{visAntall=VIS_STEG;tegnListe();};
   $("l-fylke").addEventListener("change",()=>{fyllKommuner();nyListe();});
-  ["l-kommune","l-eier","l-svar"].forEach(id=>$(id).addEventListener("change",nyListe));
+  ["l-gruppe","l-kommune","l-eier","l-svar"].forEach(id=>$(id).addEventListener("change",nyListe));
   $("l-trinn").addEventListener("change",e=>{T.listeTrinn=e.target.value;nyListe();});
   $("l-sok").addEventListener("input",nyListe);
   document.querySelectorAll(".nivaa button").forEach(b=>b.addEventListener("click",()=>{
@@ -655,14 +662,29 @@ function tegnListe(){
   const tab=$("liste");tab.replaceChildren();
   const lt=erAlle()?T.listeTrinn:T.trinn;   // listen rangerer alltid ett trinn om gangen
   $("felt-ltrinn").hidden=!erAlle();$("l-trinn").value=T.listeTrinn;
+  const gr=$("l-gruppe").value,gruppe=D.grupper.find(g=>g.id===gr);
   const m=T.maal,t=type(m),fy=$("l-fylke").value,ko=$("l-kommune").value,ei=$("l-eier").value,minSvar=Number($("l-svar").value),q=$("l-sok").value.trim().toLowerCase();
   const r=verdi(T.ref,m,T.aar,false,lt);
   const lavBest=t==="mob";
   const alle=D.skoler.map(k=>({k,v:verdi(k.id,m,T.aar,false,lt)})).filter(o=>o.v!=null);
   alle.sort((a,b)=>(lavBest?a.v-b.v:b.v-a.v)||a.k.navn.localeCompare(b.k.navn,"nb"));
   let rang=0,forrige=null;alle.forEach((o,i)=>{if(o.v!==forrige){rang=i+1;forrige=o.v;}o.rang=rang;});
-  const vis=alle.filter(o=>(!fy||o.k.f===fy)&&(!ko||o.k.k===ko)&&(!ei||o.k.e===ei)&&(!minSvar||(antall(o.k.id,T.aar,lt)||0)>=minSvar)&&(!q||o.k.navn.toLowerCase().includes(q)));
-  $("alle-under").textContent=D.maalMap[m].navn+", "+D.aar[T.aar]+", "+trinnNavn(lt)+". "+vis.length+" av "+alle.length+" skoler med tall passer med utvalget"+(lavBest?", lavest andel først.":", høyest først.");
+  const vis=alle.filter(o=>(!gr||(o.k.g||[]).includes(gr))&&(!fy||o.k.f===fy)&&(!ko||o.k.k===ko)&&(!ei||o.k.e===ei)&&(!minSvar||(antall(o.k.id,T.aar,lt)||0)>=minSvar)&&(!q||o.k.navn.toLowerCase().includes(q)));
+  $("alle-under").textContent=D.maalMap[m].navn+", "+D.aar[T.aar]+", "+trinnNavn(lt)+". "+vis.length+" av "+alle.length+" skoler med tall passer med utvalget"+(lavBest?", lavest andel først.":", høyest først.")+(gruppe?" "+gruppe.merknad:"");
+  // Er listen snevret inn til et overkommelig antall, kan hele utvalget sammenlignes samlet.
+  const h=$("l-handling"),ids=vis.map(o=>o.k.id);h.replaceChildren();
+  if(gr||fy||ko||ei||q||minSvar){
+    if(ids.length>40)h.append(el("span",{class:"note",text:"Snevre inn til 40 skoler eller færre for å sammenligne hele utvalget samlet."}));
+    else if(ids.length){
+      const b=el("button",{type:"button",class:"knapp",text:ids.length===1?"Sammenlign bare denne skolen":"Sammenlign disse "+ids.length+" skolene"});
+      b.addEventListener("click",()=>{settSkoler(ids);$("resultater").scrollIntoView({block:"start"});});h.append(b);
+      const nye=ids.filter(id=>!T.skoler.includes(id));
+      if(nye.length&&T.skoler.length){
+        const b2=el("button",{type:"button",class:"lenkeknapp",text:"eller legg "+(nye.length===1?"den":"dem")+" til de "+T.skoler.length+" som alt er valgt"});
+        b2.addEventListener("click",()=>settSkoler([...T.skoler,...nye]));h.append(b2);
+      }
+    }
+  }
   const maks=erSkala(t)?5:(t==="del"?100:Math.max(10,...alle.map(o=>o.v))),min=erSkala(t)?1:0;
   const pst=v=>Math.max(0,Math.min(100,(v-min)/(maks-min)*100));
   tab.append(el("thead",null,el("tr",null,el("th",{class:"t",text:"Plass",scope:"col"}),el("th",{text:"Skole",scope:"col"}),el("th",{class:"t",text:erSkala(t)?"Snitt":"Andel",scope:"col"}),el("th",{text:erSkala(t)?"Skala 1–5":"",scope:"col"}),el("th",{class:"t",text:"Fra i fjor",scope:"col"}),el("th",{class:"t",text:"Svar",scope:"col"}))));
