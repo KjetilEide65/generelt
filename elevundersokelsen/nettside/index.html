@@ -105,6 +105,13 @@ thead th{font-size:12.5px;font-weight:600;color:var(--blekk2);background:var(--f
 .matrise thead th.gruppe{border-left:2px solid var(--linje2);min-width:120px}
 .matrise thead th.start,.matrise td.c.start{border-left:2px solid var(--linje2)}
 .matrise thead th.ref{border-right:1px solid var(--linje)}
+/* Kolonnehodet i tre rader: navnet, så kommune og antall svar i små grå rader med eget radnavn. */
+.matrise:not(.alle) thead th{vertical-align:middle}
+.matrise:not(.alle) thead tr.under th{padding-top:4px;padding-bottom:4px;font-weight:400}
+.matrise:not(.alle) thead tr.under th:first-child{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.matrise td.utenfor{text-align:center;font-size:12.5px;color:var(--blekk2)}
+.merknad{margin:0;font-size:14px;border-left:3px solid var(--aksent);background:var(--plan);border-radius:0 6px 6px 0;padding:8px 12px}
+.merknad .lenkeknapp{font-size:14px}
 .matrise td.c{text-align:center;padding:3px;border-left:2px solid var(--flate)}
 .celle{border-radius:5px;padding:5px 4px;line-height:1.15;background:var(--d0);min-height:40px;display:flex;flex-direction:column;justify-content:center}
 .celle b{font-size:15.5px;font-weight:600}
@@ -246,6 +253,7 @@ svg .verdi{fill:var(--blekk);font-weight:600}
       <div><h2>Resultater per indikator</h2><p class="under" id="res-under"></p></div>
       <div class="forklaring" id="forklaring"></div>
     </div>
+    <p class="merknad" id="trinn-merknad" hidden></p>
     <div class="rull"><table class="matrise" id="matrise"></table></div>
     <div class="lenker"><button type="button" class="lenkeknapp" id="csv-matrise">Last ned tabellen som CSV</button><button type="button" class="lenkeknapp" id="skriv-ut">Skriv ut eller lagre som PDF</button></div>
   </section>
@@ -631,23 +639,33 @@ function tegnMatrise(){
     });
     hode.append(r1,r2);
   }else{
-    const hr=el("tr",null,el("th",{text:"Indikator",scope:"col"}));
+    // Tre rader: skolenavnet, så kommune og antall svar (eller hvilke trinn skolen har tall for).
+    // Fordelingen går over alle tre radene.
+    const r1=el("tr",{class:"navn"},el("th",{text:"Indikator",scope:"col"}));
+    const harKn=T.skoler.some(id=>A.skole[id].kn),r2=el("tr",{class:"under"},el("th",{text:harKn?"Kommune":"Fylke",scope:"row"})),r3=el("tr",{class:"under"},el("th",{text:"Antall svar",scope:"row"}));
     kol.forEach(k=>{
-      const th=el("th",{scope:"col",class:k.ref?"ref":null},el("b",{text:A.navn[k.id]}));
-      if(k.ref)th.append(el("span",{text:"gjennomsnitt"}));
-      else{
-        const sk=A.skole[k.id],n=antall(k.id,T.aar);
-        if(sk.kn)th.append(el("span",{text:sk.kn}));
-        if(n!=null)th.append(el("span",{text:n+" svar"}));
-        else if(!sk.t.includes(T.trinn))th.append(el("span",{class:"hint",text:"har tall for "+trinnListe(sk.t)}));
-        else th.append(el("span",{text:"ingen tall"}));
-        th.style.boxShadow="inset 0 3px 0 "+skoleFarge(T.skoler.indexOf(k.id));
-      }
-      hr.append(th);
+      if(k.ref){r1.append(el("th",{scope:"col",class:"ref"},el("b",{text:A.navn[k.id]}),el("span",{text:"gjennomsnitt"})));r2.append(el("th",{class:"ref"}));r3.append(el("th",{class:"ref"}));return;}
+      const sk=A.skole[k.id],n=antall(k.id,T.aar),th=el("th",{scope:"col"},el("b",{text:A.navn[k.id]}));
+      th.style.boxShadow="inset 0 3px 0 "+skoleFarge(T.skoler.indexOf(k.id));
+      r1.append(th);r2.append(el("th",null,el("span",{text:harKn?sk.kn||"":A.fylkeNavn[sk.f]||""})));
+      r3.append(el("th",null,n!=null?el("span",{text:String(n)}):!sk.t.includes(T.trinn)?el("span",{class:"hint",text:"har tall for "+trinnListe(sk.t)}):el("span",{text:"ingen tall"})));
     });
-    if(medFord)hr.append(el("th",{scope:"col",class:"ford"},el("b",{text:"Blant alle skoler i landet"}),
+    if(medFord)r1.append(el("th",{scope:"col",class:"ford",rowspan:3},el("b",{text:"Blant alle skoler i landet"}),
       el("span",null,...(T.skoler.length?[el("i",{class:"m-skole"}),T.skoler.length===1?"skolen":"skolene"]:[]),el("i",{class:"m-ref"}),A.navn[T.ref])));
-    hode.append(hr);
+    hode.append(r1);if(T.skoler.length)hode.append(r2,r3);
+  }
+  // Skoler som ikke har trinnet som er valgt, får tomme celler, så «–» fortsatt bare betyr manglende eller
+  // skjermede tall. En merknad over tabellen sier fra og tilbyr «Alle trinn» eller et trinn skolene har.
+  const utenfor=k=>!k.ref&&!erAlle()&&!A.skole[k.id].t.includes(T.trinn);
+  const borte=erAlle()?[]:T.skoler.filter(id=>!A.skole[id].t.includes(T.trinn)),mk=$("trinn-merknad");
+  mk.hidden=!borte.length;mk.replaceChildren();
+  if(borte.length){
+    const navn=borte.map(id=>A.navn[id]),liste=navn.length>1?navn.slice(0,-1).join(", ")+" og "+navn[navn.length-1]:navn[0];
+    mk.append(liste+" har"+" ikke tall for "+trinnNavn(T.trinn)+(borte.length===1?", bare for "+trinnListe(A.skole[borte[0]].t):"")+". Sammenlign likevel: ");
+    const lenke=(tekst,trinn)=>{const b=el("button",{type:"button",class:"lenkeknapp",text:tekst});b.addEventListener("click",()=>byttTrinn(trinn));return b;};
+    mk.append(lenke("alle trinn samlet",ALLE));
+    const forslag=vanligsteTrinn(borte.map(id=>A.skole[id]),A.K);
+    if(forslag&&forslag!==T.trinn)mk.append(" eller ",lenke(trinnNavn(forslag),forslag));
   }
   const tb=el("tbody");
   let forrige="snitt";
@@ -657,7 +675,7 @@ function tegnMatrise(){
     const harSp=m.sp.length>0, apen=!!T.apne[m.id];
     const tr=el("tr",{class:"ind"+(m.type==="snitt"?" snitt":"")+(apen?" apen":"")+(m.id===T.maal?" valgt":""),tabindex:"0","aria-expanded":harSp?String(apen):null});
     tr.append(el("td",null,el("span",{class:"pil",text:harSp?"▸":""}),m.navn));
-    kol.forEach(k=>tr.append(lagCelle(k.id,m.id,false,m.type,!!k.ref,k.trinn,k.start)));
+    kol.forEach(k=>tr.append(utenfor(k)?el("td",{class:"utenfor",text:m.type==="snitt"?"ikke "+trinnNavn(T.trinn):""}):lagCelle(k.id,m.id,false,m.type,!!k.ref,k.trinn,k.start)));
     if(medFord){
       const f=fordeling(m.id,m.type),td=el("td",{class:"ford"},f?f.g:"");
       if(f){td.addEventListener("mousemove",e=>visTips(e,f.tekst));td.addEventListener("mouseleave",skjulTips);}
@@ -670,7 +688,7 @@ function tegnMatrise(){
       if(!spKlar()){tb.append(el("tr",{class:"sp"},el("td",{colspan:bredde,text:"Henter spørsmålene …"})));}
       else m.sp.forEach(q=>{
         const r=el("tr",{class:"sp"},el("td",{text:q.navn}));
-        kol.forEach(k=>r.append(lagCelle(k.id,q.id,true,m.type,!!k.ref,k.trinn,k.start)));
+        kol.forEach(k=>r.append(utenfor(k)?el("td",{class:"utenfor"}):lagCelle(k.id,q.id,true,m.type,!!k.ref,k.trinn,k.start)));
         if(medFord)r.append(el("td",{class:"ford"}));
         tb.append(r);
       });
@@ -753,6 +771,7 @@ function tegnUtvikling(){
     spre(merker,alle?11:13,H-mb);
     merker.forEach(mk=>g.append(s("text",{x:mk.x,y:mk.y+4,class:mk.klasse},mk.tekst)));
     if(!serier.length)g.append(s("text",{x:(ml+W-mr)/2,y:(mt+H-mb)/2,"text-anchor":"middle"},"Ingen tall"));
+    else if(!alle&&A.skole[id]&&!A.skole[id].t.includes(T.trinn))g.append(s("text",{x:(ml+W-mr)/2,y:(mt+H-mb)/2,"text-anchor":"middle"},"Skolen har ikke "+trinnNavn(T.trinn)));
     const sikte=s("line",{y1:mt,y2:H-mb,stroke:"var(--linje2)","stroke-width":1,visibility:"hidden"});g.append(sikte);
     const flate=s("rect",{x:0,y:0,width:W,height:H,fill:"transparent"});
     flate.addEventListener("mousemove",e=>{
