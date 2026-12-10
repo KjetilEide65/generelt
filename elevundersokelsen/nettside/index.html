@@ -251,7 +251,7 @@ let A=null,D=null,T=null;   // aktivt skoleslag, dets metadata og dets valg
 let lop=0;                  // øker ved hvert bytte, så trege svar fra et tidligere valg forkastes
 const VIS_STEG=200;let visAntall=VIS_STEG;
 
-function lagre(){try{localStorage.setItem(A.K.lager,JSON.stringify({skoler:T.skoler,trinn:T.trinn,prog:T.prog,ref:T.ref,maal:T.maal}));localStorage.setItem("eu-nivaa",A.nokkel);}catch(e){}}
+function lagre(){try{localStorage.setItem(A.K.lager,JSON.stringify({v:2,skoler:T.skoler,trinn:T.trinn,prog:T.prog,ref:T.ref,maal:T.maal}));localStorage.setItem("eu-nivaa",A.nokkel);}catch(e){}}
 function hentLagret(nokkel){try{return JSON.parse(localStorage.getItem(nokkel)||"null");}catch(e){return null;}}
 async function hentJson(sti,valgfri){const r=await fetch(sti);if(!r.ok){if(valgfri)return {};throw new Error("fant ikke "+sti);}return r.json();}
 
@@ -265,8 +265,6 @@ const trinnTekst=()=>erAlle()?"alle trinn":trinnNavn(T.trinn);
 const kortTrinn=k=>D.kommuner.length?k+".":trinnNavn(k);
 /* Trinnene en skole har tall for i det valgte skoleåret. */
 function skoleTrinn(id){return trinnKoder().filter(k=>antall(id,T.aar,k)!=null||D.maal.some(m=>verdi(id,m.id,T.aar,false,k)!=null));}
-/* Startvalget er skolene i gruppen «akademiet» (se grupper.json). Før NRG-skolene kom med, var det navn på «Akademiet». */
-const EGNE_FOER=/^akademiet/i;
 /* Årstrinn skrives sammentrukket: «5.–7. trinn» eller «5., 7.–10. trinn». Vg-trinn listes etter hverandre. */
 function trinnListe(koder){
   if(!D.kommuner.length)return koder.map(trinnNavn).join(", ");
@@ -314,21 +312,20 @@ async function lastNivaa(nokkel){
   const siste=meta.aar.length-1,koder=meta.trinn.map(t=>t.kode),l=hentLagret(K.lager);
   const forste=K.trinnValg.find(k=>koder.includes(k))||koder[0];
   const t={skoler:[],aar:siste,trinn:forste,listeTrinn:ALLE,prog:"A",ref:"I",maal:meta.maal[0].id,apne:{}};
-  // Startvalg: Akademiets skoler med tall siste skoleår, på det trinnet flest av dem har.
+  // Siden åpner uten forhåndsvalgte skoler. Den som har vært her før, får tilbake sine egne valg.
   meta.grupper=meta.grupper||[];
-  const egne=meta.skoler.filter(k=>(k.g||[]).includes("akademiet")&&k.s===siste);
   if(l){
     t.skoler=(l.skoler||[]).filter(id=>a.skole[id]);
-    // Den som fortsatt står på det gamle startvalget, får det nye.
-    const foer=meta.skoler.filter(k=>EGNE_FOER.test(k.navn)&&k.s===siste).map(k=>k.id);
-    if(foer.length&&foer.length===t.skoler.length&&foer.every(id=>t.skoler.includes(id)))t.skoler=egne.map(k=>k.id);
+    // Tidligere åpnet siden med Akademiets skoler valgt. Lagrede valg fra den tiden (uten versjonsmerke)
+    // som fortsatt er nettopp det startvalget, nullstilles.
+    if(!l.v){
+      const gamle=[k=>/^akademiet/i.test(k.navn),k=>(k.g||[]).includes("akademiet")].map(f=>meta.skoler.filter(k=>f(k)&&k.s===siste).map(k=>k.id));
+      if(gamle.some(g=>g.length&&g.length===t.skoler.length&&g.every(id=>t.skoler.includes(id))))t.skoler=[];
+    }
     if(koder.includes(l.trinn)||l.trinn===ALLE)t.trinn=l.trinn;
     if(meta.prog.some(p=>p.kode===l.prog))t.prog=l.prog;
     if(l.ref&&a.navn[l.ref]&&!a.skole[l.ref])t.ref=l.ref;
     if(meta.maalMap[l.maal])t.maal=l.maal;
-  }else{
-    t.skoler=egne.map(k=>k.id);
-    t.trinn=vanligsteTrinn(egne,K)||t.trinn;
   }
   a.T=t;return a;
 }
@@ -444,6 +441,7 @@ function tegnBrikker(){
     x.addEventListener("click",()=>settSkoler(T.skoler.filter(v=>v!==id)));
     b.append(el("span",{class:"brikke"},A.navn[id],A.skole[id].kn?el("small",{text:A.skole[id].kn}):null,x));
   });
+  if(!T.skoler.length)b.append(el("span",{class:"note",text:"Ingen skoler er valgt. Søk etter skoler her, eller velg en skolegruppe, et fylke eller en kommune i listen «Alle skoler» lenger ned."}));
   if(T.skoler.length>1){const t=el("button",{type:"button",class:"lenkeknapp",text:"Fjern alle"});t.addEventListener("click",()=>settSkoler([]));b.append(t);}
 }
 function settOppSok(){
@@ -621,14 +619,15 @@ function tegnUtvikling(){
   const m=T.maal,t=type(m),mn=D.maalMap[m].navn,alle=erAlle(),koder=trinnKoder(),n=D.aar.length;
   const farge=k=>alle?"var(--s"+(koder.indexOf(k)+1)+")":"var(--serie)";
   const strek=(f,stiplet)=>{const i=el("i");i.style.borderTop=(stiplet?"2px dashed ":"2.5px solid ")+f;return i;};
-  $("utv-under").textContent=mn+", "+trinnTekst()+". "+(alle?"Én linje per trinn, uten sammenligningslinje. ":"")+"Samme skala i alle rutene."+(erSkala(t)?" Skala 1–5.":" Prosent.");
-  if(!T.skoler.length){boks.append(el("div",{class:"status",text:"Velg en skole for å se utviklingen."}));return;}
+  const tom=!T.skoler.length;   // uten valgte skoler vises utviklingen for det man sammenligner med
+  $("utv-under").textContent=mn+", "+trinnTekst()+". "+(tom?"Ingen skoler er valgt, så ruten viser "+A.navn[T.ref]+". ":"")+(alle?"Én linje per trinn"+(tom?". ":", uten sammenligningslinje. "):"")+(tom?"":"Samme skala i alle rutene.")+(erSkala(t)?" Skala 1–5.":" Prosent.");
   // Én rute per skole: vanligvis skolens linje og sammenligningen, med «Alle trinn» én linje per trinn.
-  const ruter=T.skoler.map(id=>({id,serier:(alle?koder:[T.trinn]).map(k=>({kode:k,a:D.aar.map((_,i)=>verdi(id,m,i,false,k))})).filter(se=>!alle||se.a.some(v=>v!=null))}));
-  const refS=alle?null:D.aar.map((_,i)=>verdi(T.ref,m,i));
+  const ruter=(tom?[T.ref]:T.skoler).map(id=>({id,serier:(alle?koder:[T.trinn]).map(k=>({kode:k,a:D.aar.map((_,i)=>verdi(id,m,i,false,k))})).filter(se=>!alle||se.a.some(v=>v!=null))}));
+  const refS=alle||tom?null:D.aar.map((_,i)=>verdi(T.ref,m,i));
   const verdier=[...(refS||[]),...ruter.flatMap(r=>r.serier.flatMap(se=>se.a))].filter(v=>v!=null);
   if(!verdier.length){boks.append(el("div",{class:"status",text:"Ingen tall for dette utvalget."}));return;}
   if(alle)koder.filter(k=>ruter.some(r=>r.serier.some(se=>se.kode===k))).forEach(k=>tegn.append(el("span",null,strek(farge(k)),trinnNavn(k))));
+  else if(tom)tegn.append(el("span",null,strek(farge()),A.navn[T.ref]));
   else tegn.append(el("span",null,strek(farge()),"Skolen"),el("span",null,strek("var(--ref)",true),A.navn[T.ref]));
   let lo=Math.min(...verdier),hi=Math.max(...verdier);
   if(erSkala(t)){lo=Math.max(1,Math.floor((lo-0.1)*2)/2);hi=Math.min(5,Math.ceil((hi+0.1)*2)/2);}
@@ -663,11 +662,11 @@ function tegnUtvikling(){
       sikte.setAttribute("x1",x(i));sikte.setAttribute("x2",x(i));sikte.setAttribute("visibility","visible");
       const med=v=>fmt(v,t)+(v!=null?enhetSuffiks(t):"");
       if(alle)visTips(e,[A.navn[id]+", "+D.aar[i],...serier.map(se=>trinnNavn(se.kode)+": "+med(se.a[i]))]);
-      else{const nn=antall(id,i);visTips(e,[D.aar[i],A.navn[id]+": "+med(serier[0].a[i]),A.navn[T.ref]+": "+med(refS[i])].concat(nn!=null?["Antall svar: "+nn]:[]));}
+      else{const nn=antall(id,i);visTips(e,[D.aar[i],A.navn[id]+": "+med(serier[0].a[i])].concat(refS?[A.navn[T.ref]+": "+med(refS[i])]:[],nn!=null&&A.skole[id]?["Antall svar: "+nn]:[]));}
     });
     flate.addEventListener("mouseleave",()=>{sikte.setAttribute("visibility","hidden");skjulTips();});
     g.append(flate);
-    boks.append(el("div",{class:"panel"},el("h3",{text:A.navn[id]}),el("p",{text:sted(A.skole[id])}),g));
+    boks.append(el("div",{class:"panel"},el("h3",{text:A.navn[id]}),el("p",{text:A.skole[id]?sted(A.skole[id]):"sammenligning"}),g));
   });
 }
 
