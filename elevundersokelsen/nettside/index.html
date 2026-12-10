@@ -640,7 +640,6 @@ function tegnMatrise(){
     hode.append(r1,r2);
   }else{
     // Tre rader: skolenavnet, så kommune og antall svar (eller hvilke trinn skolen har tall for).
-    // Fordelingen går over alle tre radene.
     const r1=el("tr",{class:"navn"},el("th",{text:"Indikator",scope:"col"}));
     const harKn=T.skoler.some(id=>A.skole[id].kn),r2=el("tr",{class:"under"},el("th",{text:harKn?"Kommune":"Fylke",scope:"row"})),r3=el("tr",{class:"under"},el("th",{text:"Antall svar",scope:"row"}));
     kol.forEach(k=>{
@@ -650,7 +649,8 @@ function tegnMatrise(){
       r1.append(th);r2.append(el("th",null,el("span",{text:harKn?sk.kn||"":A.fylkeNavn[sk.f]||""})));
       r3.append(el("th",null,n!=null?el("span",{text:String(n)}):!sk.t.includes(T.trinn)?el("span",{class:"hint",text:"har tall for "+trinnListe(sk.t)}):el("span",{text:"ingen tall"})));
     });
-    if(medFord)r1.append(el("th",{scope:"col",class:"ford",rowspan:3},el("b",{text:"Blant alle skoler i landet"}),
+    if(medFord){r2.append(el("th",{class:"ford"}));r3.append(el("th",{class:"ford"}));}
+    if(medFord)r1.append(el("th",{scope:"col",class:"ford"},el("b",{text:"Blant alle skoler i landet"}),
       el("span",null,...(T.skoler.length?[el("i",{class:"m-skole"}),T.skoler.length===1?"skolen":"skolene"]:[]),el("i",{class:"m-ref"}),A.navn[T.ref])));
     hode.append(r1);if(T.skoler.length)hode.append(r2,r3);
   }
