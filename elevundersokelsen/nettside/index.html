@@ -21,7 +21,7 @@
   --aksent:#0d5c63; --aksent-svak:#e3f0f1;
   --serie:#257de0; --ref:#7a858f;
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17;
-  --d0:#eceff1; --pos1:#cce3fd; --pos2:#84b9f3; --neg1:#fbd9d6; --neg2:#f3a39d;
+  --d0:#eef1f3; --pos1:#e2eefc; --pos2:#b5d4f7; --neg1:#fde7e4; --neg2:#f5bfb8;
   --display:"Schibsted Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --tekst:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
@@ -32,7 +32,7 @@
     --aksent:#6cc5cc; --aksent-svak:#16302f;
     --serie:#338ced; --ref:#8b959d;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
-    --d0:#2a3035; --pos1:#143e73; --pos2:#1b64be; --neg1:#6a2523; --neg2:#a7372f;
+    --d0:#2a3035; --pos1:#17314f; --pos2:#1f4c82; --neg1:#462222; --neg2:#72302b;
   }
 }
 :root[data-theme="dark"]{
@@ -41,13 +41,13 @@
   --aksent:#6cc5cc; --aksent-svak:#16302f;
   --serie:#338ced; --ref:#8b959d;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
-  --d0:#2a3035; --pos1:#143e73; --pos2:#1b64be; --neg1:#6a2523; --neg2:#a7372f;
+  --d0:#2a3035; --pos1:#17314f; --pos2:#1f4c82; --neg1:#462222; --neg2:#72302b;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--plan);color:var(--blekk);font:400 15px/1.5 var(--tekst)}
+body{background:var(--plan);color:var(--blekk);font:400 16px/1.5 var(--tekst)}
 .side{max-width:1280px;margin:0 auto;padding:24px 20px 64px;display:flex;flex-direction:column;gap:20px}
-h1{font:700 28px/1.15 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1{font:600 28px/1.15 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
 h2{font:600 19px/1.25 var(--display);margin:0;text-wrap:balance}
 .ingress{color:var(--blekk2);margin:6px 0 0;max-width:68ch}
 header{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
@@ -57,6 +57,7 @@ header{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-co
 .nivaa button[aria-selected="true"]{background:var(--aksent);color:var(--flate)}
 [hidden]{display:none!important}
 .ingress a,.note a{color:var(--aksent)}
+.kildelinje{color:var(--blekk2);font-size:13px;margin:8px 0 0}
 .kort{background:var(--flate);border:1px solid var(--linje);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .korthode{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
 .under{color:var(--blekk2);font-size:13.5px;margin:2px 0 0;max-width:75ch}
@@ -186,6 +187,7 @@ svg .verdi{fill:var(--blekk);font-weight:600}
     <div>
       <h1>Elevundersøkelsen</h1>
       <p class="ingress" id="ingress">Offentlige resultater fra Utdanningsdirektoratet. Velg skoleslag og skoler, og se hvordan elevene opplever læringsmiljøet sammenlignet med andre.</p>
+      <p class="kildelinje" id="kildelinje"></p>
     </div>
     <div class="nivaa" role="tablist" aria-label="Skoleslag">
       <button type="button" role="tab" id="fane-vgs" data-nivaa="vgs" aria-selected="false">Videregående</button>
@@ -441,6 +443,7 @@ function fyllFiltre(){
   $("felt-kommune").hidden=!D.kommuner.length;fyllKommuner();
   $("l-eier").value="";$("l-svar").value="0";$("l-sok").value="";
   $("res-note").textContent="Indikatorer og spørsmål er gjennomsnitt på en skala fra 1 til 5, der 5 er mest positivt. Snittet er et uvektet gjennomsnitt av de ti indikatorene over streken, og regnes bare ut når minst åtte av dem har tall. "+A.K.snittNote+" Mobbing er andelen elever som oppgir at de er mobbet 2–3 ganger i måneden eller oftere. «–» betyr at tallet mangler eller er skjermet av personvernhensyn. Fargegrensene er et skjønn: forskjeller på 0,1 poeng regnes som små. Få svar gir usikre tall.";
+  $("kildelinje").textContent="Kilde: Utdanningsdirektoratet, åpne data · Sist oppdatert hos Udir "+D.oppdatert.split("-").reverse().join(".");
   $("kilde").replaceChildren("Kilde: "+D.kilde+". Tallene gjelder skoleårene "+D.aar[0]+" til "+D.aar[D.aar.length-1]+" og ble sist oppdatert hos Udir "+D.oppdatert.split("-").reverse().join(".")+". Se også ",el("a",{href:A.K.lenke,text:"Udirs side om offentlige resultater"}),".");
 }
 function fyllKommuner(){
@@ -613,6 +616,7 @@ function tegnMatrise(){
   const f=$("forklaring");f.replaceChildren(el("span",{text:"Mot "+A.navn[T.ref]+(erAlle()?" på samme trinn":"")+":"}));
   [["neg2","klart lavere"],["neg1","lavere"],["","omtrent likt"],["pos1","høyere"],["pos2","klart høyere"]].forEach(([k,t])=>{
     const i=el("i",{class:k});if(!k)i.style.background="var(--d0)";f.append(el("span",null,i,t));});
+  f.append(el("span",null,el("b",{text:"–"}),"ingen data eller skjermet"));
 }
 /* Enkeltspørsmålene ligger i én fil per fylke og trinn, og hentes først når en indikator åpnes. */
 function spFiler(){
