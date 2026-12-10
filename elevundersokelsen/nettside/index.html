@@ -415,7 +415,7 @@ function lastValgteTrinn(a,trinn){return trinn===ALLE?Promise.all(a.D.trinn.map(
 function status(tekst){
   skjulTips();
   $("matrise").replaceChildren(el("tbody",null,el("tr",null,el("td",{class:"status",text:tekst}))));
-  $("paneler").replaceChildren();$("liste").replaceChildren();
+  $("paneler").replaceChildren();$("liste").replaceChildren();$("trinn-merknad").hidden=true;
   ["res-under","utv-under","alle-under"].forEach(id=>$(id).textContent="");
 }
 async function byttNivaa(nokkel){
@@ -599,8 +599,8 @@ const skoleFarge=i=>"var(--skole"+(i%6+1)+")";
    og en stiplet strek for det man sammenligner med. Gir også teksten til hjelpeboksen og skjermlesere. */
 function fordeling(m,t){
   const so=D.skoler.map(k=>verdi(k.id,m,T.aar)).filter(v=>v!=null).sort((a,b)=>a-b);
-  if(so.length<20)return null;
-  const steg=erSkala(t)?0.1:1,lo=Math.floor(so[Math.floor(so.length*0.01)]/steg)*steg-steg/2,hi=Math.ceil(so[so.length-1]/steg)*steg+steg/2;
+  if(!so.length)return null;
+  const steg=erSkala(t)?0.1:1,lo=Math.floor(so[0]/steg)*steg-steg/2,hi=Math.ceil(so[so.length-1]/steg)*steg+steg/2;
   const nb=Math.max(1,Math.round((hi-lo)/steg)),c=new Array(nb).fill(0);
   so.forEach(v=>c[Math.max(0,Math.min(nb-1,Math.floor((v-lo)/steg+1e-9)))]++);
   const W=300,H=28,bw=W/nb,mx=Math.max(...c),xr=v=>Math.max(2,Math.min(W-2,(v-lo)/(hi-lo)*W));
@@ -611,11 +611,10 @@ function fordeling(m,t){
   const g=s("svg",{viewBox:"0 0 "+W+" "+H,class:"fordeling",preserveAspectRatio:"none",role:"img","aria-label":tekst.join(". ")});
   c.forEach((n,i)=>{if(n)g.append(s("rect",{x:i*bw+0.5,y:H-Math.max(1.5,n/mx*(H-4)),width:Math.max(0.5,bw-1),height:Math.max(1.5,n/mx*(H-4)),fill:"var(--linje2)",opacity:".75"}));});
   if(r!=null)g.append(s("line",{x1:xr(r),x2:xr(r),y1:0,y2:H,stroke:"var(--blekk2)","stroke-width":1.2,"stroke-dasharray":"3 2","vector-effect":"non-scaling-stroke"}));
-  // Like eller nesten like verdier skyves litt fra hverandre, så strekene ikke skjuler hverandre.
-  const pos=valgte.map(o=>({i:o.i,x:xr(o.v)})).sort((a,b)=>a.x-b.x),av=8;
-  for(let i=1;i<pos.length;i++)if(pos[i].x-pos[i-1].x<av)pos[i].x=pos[i-1].x+av;
-  if(pos.length&&pos[pos.length-1].x>W-2){pos[pos.length-1].x=W-2;for(let i=pos.length-2;i>=0;i--)if(pos[i+1].x-pos[i].x<av)pos[i].x=pos[i+1].x-av;}
-  pos.forEach(p=>g.append(s("line",{x1:p.x,x2:p.x,y1:0,y2:H,stroke:skoleFarge(p.i),"stroke-width":3,"vector-effect":"non-scaling-stroke"})));
+  // Strekene står alltid på skolens verdi. Ligger flere så tett at de ville skjult hverandre, deler de høyden.
+  const pos=valgte.map(o=>({i:o.i,x:xr(o.v)})).sort((a,b)=>a.x-b.x),grupper=[];
+  pos.forEach(p=>{const gr=grupper[grupper.length-1];if(gr&&p.x-gr[gr.length-1].x<8)gr.push(p);else grupper.push([p]);});
+  grupper.forEach(gr=>gr.forEach((p,j)=>g.append(s("line",{x1:p.x,x2:p.x,y1:j*H/gr.length,y2:(j+1)*H/gr.length,stroke:skoleFarge(p.i),"stroke-width":3,"vector-effect":"non-scaling-stroke"}))));
   return {g,tekst};
 }
 function tegnMatrise(){
@@ -656,8 +655,8 @@ function tegnMatrise(){
       el("span",null,...(T.skoler.length?[el("i",{class:"m-skole"}),T.skoler.length===1?"skolen":"skolene"]:[]),el("i",{class:"m-ref"}),A.navn[T.ref])));
     hode.append(r1);if(T.skoler.length)hode.append(r2,r3);
   }
-  // Skoler som ikke har trinnet som er valgt, får tomme celler, så «–» fortsatt bare betyr manglende eller
-  // skjermede tall. En merknad over tabellen sier fra og tilbyr «Alle trinn» eller et trinn skolene har.
+  // Skoler som ikke har trinnet som er valgt, får tomme celler der de ikke har tall, så «–» fortsatt bare
+  // betyr manglende eller skjermede tall. Tall som finnes (for eksempel deltakelse), vises som før. En merknad over tabellen sier fra og tilbyr «Alle trinn» eller et trinn skolene har.
   const utenfor=k=>!k.ref&&!erAlle()&&!A.skole[k.id].t.includes(T.trinn);
   const borte=erAlle()?[]:T.skoler.filter(id=>!A.skole[id].t.includes(T.trinn)),mk=$("trinn-merknad");
   mk.hidden=!borte.length;mk.replaceChildren();
@@ -666,8 +665,16 @@ function tegnMatrise(){
     mk.append(liste+" har"+" ikke tall for "+trinnNavn(T.trinn)+(borte.length===1?", bare for "+trinnListe(A.skole[borte[0]].t):"")+". Sammenlign likevel: ");
     const lenke=(tekst,trinn)=>{const b=el("button",{type:"button",class:"lenkeknapp",text:tekst});b.addEventListener("click",()=>byttTrinn(trinn));return b;};
     mk.append(lenke("alle trinn samlet",ALLE));
-    const forslag=vanligsteTrinn(borte.map(id=>A.skole[id]),A.K);
-    if(forslag&&forslag!==T.trinn)mk.append(" eller ",lenke(trinnNavn(forslag),forslag));
+    // Foreslår trinnet flest av skolene har tall for i valgt år og utdanningsprogram. Trinn som ikke er
+    // hentet ennå, hentes først, og tabellen tegnes på nytt når de er klare.
+    const a=A,kand=a.K.trinnValg.filter(k=>k!==T.trinn&&borte.some(id=>a.skole[id].t.includes(k)));
+    const mangler=kand.filter(k=>!a.ind[k]||a.ind[k].then);
+    if(mangler.length)Promise.all(mangler.map(k=>lastTrinn(a,k))).then(()=>{if(A===a&&!mk.hidden&&lastet())tegnMatrise();},()=>{});
+    else{
+      let forslag=null,flest=0;
+      kand.forEach(k=>{const n=borte.filter(id=>antall(id,T.aar,k)!=null).length;if(n>flest){flest=n;forslag=k;}});
+      if(forslag)mk.append(" eller ",lenke(trinnNavn(forslag),forslag));
+    }
   }
   const tb=el("tbody");
   let forrige="snitt";
@@ -677,7 +684,7 @@ function tegnMatrise(){
     const harSp=m.sp.length>0, apen=!!T.apne[m.id];
     const tr=el("tr",{class:"ind"+(m.type==="snitt"?" snitt":"")+(apen?" apen":"")+(m.id===T.maal?" valgt":""),tabindex:"0","aria-expanded":harSp?String(apen):null});
     tr.append(el("td",null,el("span",{class:"pil",text:harSp?"▸":""}),m.navn));
-    kol.forEach(k=>tr.append(utenfor(k)?el("td",{class:"utenfor",text:m.type==="snitt"?"ikke "+trinnNavn(T.trinn):""}):lagCelle(k.id,m.id,false,m.type,!!k.ref,k.trinn,k.start)));
+    kol.forEach(k=>tr.append(utenfor(k)&&verdi(k.id,m.id,T.aar)==null?el("td",{class:"utenfor",text:m.type==="snitt"?"ikke "+trinnNavn(T.trinn):""}):lagCelle(k.id,m.id,false,m.type,!!k.ref,k.trinn,k.start)));
     if(medFord){
       const f=fordeling(m.id,m.type),td=el("td",{class:"ford"},f?f.g:"");
       if(f){td.addEventListener("mousemove",e=>visTips(e,f.tekst));td.addEventListener("mouseleave",skjulTips);}
@@ -690,7 +697,7 @@ function tegnMatrise(){
       if(!spKlar()){tb.append(el("tr",{class:"sp"},el("td",{colspan:bredde,text:"Henter spørsmålene …"})));}
       else m.sp.forEach(q=>{
         const r=el("tr",{class:"sp"},el("td",{text:q.navn}));
-        kol.forEach(k=>r.append(utenfor(k)?el("td",{class:"utenfor"}):lagCelle(k.id,q.id,true,m.type,!!k.ref,k.trinn,k.start)));
+        kol.forEach(k=>r.append(utenfor(k)&&verdi(k.id,q.id,T.aar,true)==null?el("td",{class:"utenfor"}):lagCelle(k.id,q.id,true,m.type,!!k.ref,k.trinn,k.start)));
         if(medFord)r.append(el("td",{class:"ford"}));
         tb.append(r);
       });
@@ -883,11 +890,13 @@ function start(){
 function lastNed(navn,rader){
   const tekst="\uFEFF"+rader.map(r=>r.map(c=>{c=c==null?"":String(c);return /[";\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(";")).join("\r\n");
   const a=el("a",{href:URL.createObjectURL(new Blob([tekst],{type:"text/csv;charset=utf-8"})),download:navn});
-  document.body.append(a);a.click();a.remove();
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 const filnavn=del=>"elevundersokelsen-"+A.nokkel+"-"+del+"-"+D.aar[T.aar]+".csv";
 const tallTekst=(v,t)=>v==null?"":nf(t).format(v);
+const lastet=()=>A&&(erAlle()?D.trinn:[{kode:T.trinn}]).every(t=>A.ind[t.kode]&&!A.ind[t.kode].then);
 $("csv-matrise").addEventListener("click",()=>{
+  if(!lastet())return;
   const kol=kolonner(),rader=[["Indikator",...kol.map(k=>A.navn[k.id]+(erAlle()&&k.trinn?" ("+trinnNavn(k.trinn)+")":""))]];
   D.maal.forEach(m=>{
     rader.push([m.navn,...kol.map(k=>tallTekst(verdi(k.id,m.id,T.aar,false,k.trinn),m.type))]);
@@ -897,6 +906,7 @@ $("csv-matrise").addEventListener("click",()=>{
   lastNed(filnavn("sammenligning"),rader);
 });
 $("csv-liste").addEventListener("click",()=>{
+  if(!lastet())return;
   const t=type(T.maal),rader=[["Plass","Skole","Kommune","Fylke",D.maalMap[T.maal].navn,"Svar"]];
   sisteListe.forEach(o=>rader.push([o.rang,o.k.navn,o.k.kn||"",A.fylkeNavn[o.k.f]||"",tallTekst(o.v,t),sisteSvar(o.k.id)]));
   lastNed(filnavn("skoler"),rader);
