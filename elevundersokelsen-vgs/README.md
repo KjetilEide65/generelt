@@ -27,3 +27,9 @@ cd nettside && python3 -m http.server 8000
 
 Alle kjønn samlet, alle eierformer, utdanningsprogram samlet og delt i studieforberedende og
 yrkesfaglig, hvert trinn for seg. Tall Udir har skjermet av personvernhensyn vises som «–».
+
+## Publisere som nettside (GitHub Pages)
+
+Arbeidsflyten `.github/workflows/publiser-nettside.yml` legger ut `nettside/` på GitHub Pages.
+Slå på Pages én gang under Settings → Pages → Source: «GitHub Actions». Deretter publiseres
+siden automatisk når noe i `nettside/` endres, eller manuelt fra Actions-fanen.
