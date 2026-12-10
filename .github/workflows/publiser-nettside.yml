@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "elevundersokelsen-vgs/nettside/**"
+      - "elevundersokelsen/nettside/**"
       - ".github/workflows/publiser-nettside.yml"
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: elevundersokelsen-vgs/nettside
+          path: elevundersokelsen/nettside
 
   publiser:
     needs: pakk
