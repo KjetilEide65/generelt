@@ -17,6 +17,8 @@ from pathlib import Path
 
 REKKEFOLGE = ["Trivsel", "Motivasjon", "Mestring", "Faglig utfordring", "Støtte fra lærer", "Støtte hjemmefra",
               "Læringskultur", "Vurdering for læring", "Elevdemokrati og medvirkning", "Felles regler"]
+UTELAT = "Utdanning og yrkesveiledning"   # tas ikke med, verken som indikator eller i snittet
+MIN_I_SNITT = 8   # snittet regnes bare ut når minst så mange av indikatorene har tall
 PROG = {"Alle utdanningsprogram": "A", "Studieforberedende": "S", "Yrkesfaglig": "Y"}
 
 
@@ -92,6 +94,8 @@ def main():
             e, a = registrer(r)
             t = str(r["TrinnKode"]).strip()
             g = r["Spoersmaalgruppekode"]
+            if r["Indikator"].strip().startswith(UTELAT):
+                continue
             m = maal.setdefault(g, {"navn": r["Indikator"].strip(), "type": type_, "sp": collections.OrderedDict(), "sist": -1})
             dup = (tabell, e, a, p, t, g, r["Spoersmaalkode"])
             if dup in sett:
@@ -110,6 +114,23 @@ def main():
                 q = r["Spoersmaalkode"]
                 m["sp"][q] = r["Spoersmaalnavn"].strip()
                 sett_verdi(spm, e, f"{q}.{p}.{t}", a, v)
+
+    # Snitt per enhet: uvektet gjennomsnitt av indikatorene (ikke mobbing og deltakelse).
+    ind_ider = [k for k, m in maal.items() if m["type"] == "ind"]
+    for e, d in ind.items():
+        grupper = collections.defaultdict(list)
+        for nokkel, rad in d.items():
+            g, p, t = nokkel.rsplit(".", 2)
+            if g in ind_ider:
+                grupper[(p, t)].append(rad)
+        for (p, t), rader in grupper.items():
+            snitt = []
+            for a in range(len(aar)):
+                verdier = [r[a] for r in rader if r[a] is not None]
+                snitt.append(round(sum(verdier) / len(verdier), 2) if len(verdier) >= MIN_I_SNITT else None)
+            if any(v is not None for v in snitt):
+                d[f"SNITT.{p}.{t}"] = snitt
+    maal["SNITT"] = {"navn": "Snitt av alle indikatorer", "type": "snitt", "sp": {}, "sist": 0}
 
     eier = {}
     maal["DELT"] = {"navn": "Deltakelse", "type": "del", "sp": {}, "sist": 0}
@@ -133,7 +154,7 @@ def main():
     def plass(par):
         m = par[1]
         i = REKKEFOLGE.index(m["navn"]) if m["navn"] in REKKEFOLGE else len(REKKEFOLGE)
-        return ({"ind": 0, "mob": 1, "del": 2}[m["type"]], i)
+        return ({"snitt": -1, "ind": 0, "mob": 1, "del": 2}[m["type"]], i)
     maal = collections.OrderedDict(sorted(maal.items(), key=plass))
 
     oppdatert = max(x["OppdatertDatoTid"] for x in eksporter if x["Tabellnavn"] == "EUV")[:10]
