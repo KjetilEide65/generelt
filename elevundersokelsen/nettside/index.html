@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resultater fra Elevundersøkelsen</title>
 <meta name="claude:search" content="Utforsker for de offentlige resultatene fra Elevundersøkelsen i grunnskole og videregående skole, hentet fra Utdanningsdirektoratets statistikkbank. Velg skoleslag og én eller flere skoler, og sammenlign snitt, indikatorer, enkeltspørsmål, mobbing og deltakelse med hele landet, et fylke eller en kommune. Viser en fargekodet sammenligningstabell, utvikling over seks skoleår og en rangert liste over alle skoler. Et dashbord for skoleresultater og læringsmiljø.">
+<meta name="description" content="Se og sammenlign de offentlige resultatene fra Elevundersøkelsen for grunnskoler og videregående skoler, med tall fra Utdanningsdirektoratet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Resultater fra Elevundersøkelsen">
+<meta property="og:description" content="Se og sammenlign de offentlige resultatene fra Elevundersøkelsen for grunnskoler og videregående skoler, med tall fra Utdanningsdirektoratet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -152,6 +156,28 @@ svg .verdi{fill:var(--blekk);font-weight:600}
 .liste tr.flere td{text-align:center;background:var(--plan);font-size:13px;color:var(--blekk2)}
 .liste tr.flere button{font:600 13.5px var(--tekst);color:var(--aksent);background:var(--flate);border:1px solid var(--linje2);border-radius:7px;padding:6px 14px;cursor:pointer;margin-left:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.lenker{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:-6px}
+.lenker .lenkeknapp{padding:3px 0}
+@media (max-width:640px){
+  .matrise th:first-child,.matrise td:first-child{min-width:112px;max-width:132px;font-size:13px;padding:6px}
+  tr.sp td:first-child{padding-left:12px;font-size:12px}
+  .matrise thead th:not(:first-child){min-width:82px}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:light;
+    --plan:#fff;--flate:#fff;--blekk:#000;--blekk2:#444;--linje:#ccc;--linje2:#999;--d0:#eee;
+    --pos1:#cce3fd;--pos2:#84b9f3;--neg1:#fbd9d6;--neg2:#f3a39d;--serie:#1f6fd0;--ref:#666}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .nivaa,section[aria-label="Filtre"],#alle,.lenker,#tips,#utvikling .felt{display:none!important}
+  .side{max-width:none;padding:0;gap:12px}
+  .kort{border:0;padding:0}
+  .rull{overflow:visible}
+  .matrise th:first-child,.matrise td:first-child,thead th{position:static}
+  th,td{padding:3px 8px}.celle{min-height:0;padding:2px 4px}
+  tr{break-inside:avoid}
+  .paneler{grid-template-columns:repeat(3,1fr)}.panel{break-inside:avoid}
+  #utvikling{break-before:page}
+}
 </style>
 </head>
 <body>
@@ -188,7 +214,7 @@ svg .verdi{fill:var(--blekk);font-weight:600}
       <div class="forklaring" id="forklaring"></div>
     </div>
     <div class="rull"><table class="matrise" id="matrise"></table></div>
-    <p class="note" id="res-note"></p>
+    <div class="lenker"><button type="button" class="lenkeknapp" id="csv-matrise">Last ned tabellen som CSV</button><button type="button" class="lenkeknapp" id="skriv-ut">Skriv ut eller lagre som PDF</button></div>
   </section>
 
   <section class="kort" id="utvikling">
@@ -215,9 +241,11 @@ svg .verdi{fill:var(--blekk);font-weight:600}
     </div>
     <div class="handling" id="l-handling"></div>
     <div class="liste"><table id="liste"></table></div>
+    <div class="lenker"><button type="button" class="lenkeknapp" id="csv-liste">Last ned listen som CSV</button></div>
     <p class="note">Klikk på en skole for å legge den til i eller fjerne den fra sammenligningen. Velger du en skolegruppe eller snevrer inn på annen måte, kan du sammenligne alle skolene i utvalget samlet. Plassen gjelder blant alle skoler i landet med tall. Den svarte streken viser nivået for det du sammenligner med.</p>
   </section>
 
+  <p class="note" id="res-note"></p>
   <p class="note" id="kilde"></p>
 </div>
 <div id="tips" role="tooltip"></div>
@@ -249,7 +277,7 @@ const NIVAAER={
 const tilstand={};          // nivå -> {K, D, T, ind, sp, spLaster, navn, skole, …}
 let A=null,D=null,T=null;   // aktivt skoleslag, dets metadata og dets valg
 let lop=0;                  // øker ved hvert bytte, så trege svar fra et tidligere valg forkastes
-const VIS_STEG=200;let visAntall=VIS_STEG;
+let sisteListe=[],sisteSvar=()=>null;const VIS_STEG=200;let visAntall=VIS_STEG;
 
 function lagre(){try{localStorage.setItem(A.K.lager,JSON.stringify({v:2,skoler:T.skoler,trinn:T.trinn,prog:T.prog,ref:T.ref,maal:T.maal}));localStorage.setItem("eu-nivaa",A.nokkel);}catch(e){}}
 function hentLagret(nokkel){try{return JSON.parse(localStorage.getItem(nokkel)||"null");}catch(e){return null;}}
@@ -530,7 +558,7 @@ function tegnMatrise(){
       if(k.start){
         const neste=kol.slice(i+1).findIndex(x=>x.start);
         const th=el("th",{scope:"colgroup",colspan:neste<0?kol.length-i:neste+1,class:"gruppe"},el("b",{text:A.navn[k.id]}));
-        if(k.ref)th.append(el("span",{text:"sammenligning"}));else if(A.skole[k.id].kn)th.append(el("span",{text:A.skole[k.id].kn}));
+        if(k.ref)th.append(el("span",{text:"gjennomsnitt"}));else if(A.skole[k.id].kn)th.append(el("span",{text:A.skole[k.id].kn}));
         r1.append(th);
       }
       const th=el("th",{scope:"col",class:k.start?"start":null});
@@ -546,7 +574,7 @@ function tegnMatrise(){
     const hr=el("tr",null,el("th",{text:"Indikator",scope:"col"}));
     kol.forEach(k=>{
       const th=el("th",{scope:"col",class:k.ref?"ref":null},el("b",{text:A.navn[k.id]}));
-      if(k.ref)th.append(el("span",{text:"sammenligning"}));
+      if(k.ref)th.append(el("span",{text:"gjennomsnitt"}));
       else{
         const sk=A.skole[k.id],n=antall(k.id,T.aar);
         if(sk.kn)th.append(el("span",{text:sk.kn}));
@@ -666,7 +694,7 @@ function tegnUtvikling(){
     });
     flate.addEventListener("mouseleave",()=>{sikte.setAttribute("visibility","hidden");skjulTips();});
     g.append(flate);
-    boks.append(el("div",{class:"panel"},el("h3",{text:A.navn[id]}),el("p",{text:A.skole[id]?sted(A.skole[id]):"sammenligning"}),g));
+    boks.append(el("div",{class:"panel"},el("h3",{text:A.navn[id]}),el("p",{text:A.skole[id]?sted(A.skole[id]):"gjennomsnitt"}),g));
   });
 }
 
@@ -685,7 +713,8 @@ function tegnListe(){
   const alle=D.skoler.map(k=>({k,v:hent(k.id,T.aar)})).filter(o=>o.v!=null);
   alle.sort((a,b)=>(lavBest?a.v-b.v:b.v-a.v)||a.k.navn.localeCompare(b.k.navn,"nb"));
   let rang=0,forrige=null;alle.forEach((o,i)=>{if(o.v!==forrige){rang=i+1;forrige=o.v;}o.rang=rang;});
-  const vis=alle.filter(o=>(!gr||(o.k.g||[]).includes(gr))&&(!fy||o.k.f===fy)&&(!ko||o.k.k===ko)&&(!ei||o.k.e===ei)&&(!minSvar||(svar(o.k.id)||0)>=minSvar)&&(!q||o.k.navn.toLowerCase().includes(q)));
+  sisteSvar=svar;
+  const vis=sisteListe=alle.filter(o=>(!gr||(o.k.g||[]).includes(gr))&&(!fy||o.k.f===fy)&&(!ko||o.k.k===ko)&&(!ei||o.k.e===ei)&&(!minSvar||(svar(o.k.id)||0)>=minSvar)&&(!q||o.k.navn.toLowerCase().includes(q)));
   $("alle-under").textContent=D.maalMap[m].navn+", "+D.aar[T.aar]+", "+(sammen?"alle trinn samlet":trinnNavn(lt))+". "+vis.length+" av "+alle.length+" skoler med tall passer med utvalget"+(lavBest?", lavest andel først.":", høyest først.")+(gruppe?" "+gruppe.merknad:"")+(sammen?" Det samlede tallet er regnet ut her ved å vekte trinnene etter antall svar. Udir publiserer ikke slike tall, og skoler med ulike trinn er ikke uten videre sammenlignbare.":"");
   // Er listen snevret inn til et overkommelig antall, kan hele utvalget sammenlignes samlet.
   const h=$("l-handling"),ids=vis.map(o=>o.k.id);h.replaceChildren();
@@ -747,6 +776,30 @@ function start(){
   let sist=null;try{sist=localStorage.getItem("eu-nivaa");}catch(e){}
   byttNivaa(nivaaFraHash()||(NIVAAER[sist]?sist:"vgs"));
 }
+/* ---------- Nedlasting og utskrift ---------- */
+function lastNed(navn,rader){
+  const tekst="\uFEFF"+rader.map(r=>r.map(c=>{c=c==null?"":String(c);return /[";\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(";")).join("\r\n");
+  const a=el("a",{href:URL.createObjectURL(new Blob([tekst],{type:"text/csv;charset=utf-8"})),download:navn});
+  document.body.append(a);a.click();a.remove();
+}
+const filnavn=del=>"elevundersokelsen-"+A.nokkel+"-"+del+"-"+D.aar[T.aar]+".csv";
+const tallTekst=(v,t)=>v==null?"":nf(t).format(v);
+$("csv-matrise").addEventListener("click",()=>{
+  const kol=kolonner(),rader=[["Indikator",...kol.map(k=>A.navn[k.id]+(erAlle()&&k.trinn?" ("+trinnNavn(k.trinn)+")":""))]];
+  D.maal.forEach(m=>{
+    rader.push([m.navn,...kol.map(k=>tallTekst(verdi(k.id,m.id,T.aar,false,k.trinn),m.type))]);
+    if(T.apne[m.id]&&spKlar())m.sp.forEach(q=>rader.push(["  "+q.navn,...kol.map(k=>tallTekst(verdi(k.id,q.id,T.aar,true,k.trinn),m.type))]));
+  });
+  rader.push(["Antall svar",...kol.map(k=>k.ref?"":antall(k.id,T.aar,k.trinn))]);
+  lastNed(filnavn("sammenligning"),rader);
+});
+$("csv-liste").addEventListener("click",()=>{
+  const t=type(T.maal),rader=[["Plass","Skole","Kommune","Fylke",D.maalMap[T.maal].navn,"Svar"]];
+  sisteListe.forEach(o=>rader.push([o.rang,o.k.navn,o.k.kn||"",A.fylkeNavn[o.k.f]||"",tallTekst(o.v,t),sisteSvar(o.k.id)]));
+  lastNed(filnavn("skoler"),rader);
+});
+$("skriv-ut").addEventListener("click",()=>print());
+
 bindFiltre();settOppSok();
 addEventListener("hashchange",()=>{const n=nivaaFraHash();if(n&&(!A||A.nokkel!==n))byttNivaa(n);});
 start();
