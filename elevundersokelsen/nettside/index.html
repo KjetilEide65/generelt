@@ -13,14 +13,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: velg skoleslag øverst, så ett filterfelt, deretter tre arbeidsflater under
-   hverandre – sammenligningstabell, utvikling over tid, alle skoler. */
+/* Layout: velg skoleslag øverst, så ett filterfelt, deretter tre arbeidsflater – sammenligningstabell,
+   utvikling over tid og alle skoler. På brede skjermer står tabellen og utviklingen side om side. */
 :root{
   color-scheme:light;
   --plan:#f5f7f8; --flate:#ffffff; --blekk:#17212b; --blekk2:#5b6772; --linje:#dfe4e8; --linje2:#c2c9cf;
   --aksent:#0d5c63; --aksent-svak:#e3f0f1;
   --serie:#257de0; --ref:#7a858f;
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17;
+  --skole1:#0d6e75; --skole2:#7b4fd6; --skole3:#c48a00; --skole4:#4b5763; --skole5:#8a6a3b; --skole6:#6b7f1f;
   --d0:#eef1f3; --pos1:#e2eefc; --pos2:#b5d4f7; --neg1:#fde7e4; --neg2:#f5bfb8;
   --display:"Schibsted Grotesk","IBM Plex Sans",system-ui,sans-serif;
   --tekst:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -32,6 +33,7 @@
     --aksent:#6cc5cc; --aksent-svak:#16302f;
     --serie:#338ced; --ref:#8b959d;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
+    --skole1:#5fc4c9; --skole2:#b29cff; --skole3:#f0b93a; --skole4:#aab4be; --skole5:#d2a36a; --skole6:#b5c75a;
     --d0:#2a3035; --pos1:#17314f; --pos2:#1f4c82; --neg1:#462222; --neg2:#72302b;
   }
 }
@@ -41,6 +43,7 @@
   --aksent:#6cc5cc; --aksent-svak:#16302f;
   --serie:#338ced; --ref:#8b959d;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23;
+    --skole1:#5fc4c9; --skole2:#b29cff; --skole3:#f0b93a; --skole4:#aab4be; --skole5:#d2a36a; --skole6:#b5c75a;
   --d0:#2a3035; --pos1:#17314f; --pos2:#1f4c82; --neg1:#462222; --neg2:#72302b;
 }
 *{box-sizing:border-box}
@@ -114,6 +117,9 @@ tr.ind:hover td:first-child,tr.ind.valgt td:first-child{background:var(--aksent-
 tr.ind td:first-child{font-weight:500}
 tr.ind.snitt td{border-bottom:2px solid var(--linje2)}tr.ind.snitt td:first-child{font-weight:600}
 tr.ind .pil{display:inline-block;width:14px;color:var(--blekk2);transition:transform .15s}
+.matrise tr.ind td:first-child{padding-left:24px;text-indent:-14px}
+tr.ind .pil{text-indent:0}
+tr.ind.snitt .celle b{font-size:21px;line-height:1.15}
 tr.ind.apen .pil{transform:rotate(90deg)}
 tr.sp td:first-child{font-size:13px;color:var(--blekk2);padding-left:28px;font-weight:400}
 tr.sp .celle{min-height:30px}tr.sp .celle b{font-size:14px}
@@ -157,17 +163,42 @@ svg .verdi{fill:var(--blekk);font-weight:600}
 .liste tr.flere td{text-align:center;background:var(--plan);font-size:13px;color:var(--blekk2)}
 .liste tr.flere button{font:600 13.5px var(--tekst);color:var(--aksent);background:var(--flate);border:1px solid var(--linje2);border-radius:7px;padding:6px 14px;cursor:pointer;margin-left:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.panel svg text{paint-order:stroke;stroke:var(--flate);stroke-width:5px;stroke-linejoin:round}
+/* Fordelingen blant alle skoler: én strek per valgt skole i skolens farge, stiplet for sammenligningen. */
+.matrise thead th.ford{min-width:150px;max-width:none;text-align:left}
+.matrise thead th.ford i{display:inline-block;width:0;height:11px;margin-right:4px;vertical-align:-1px}
+.matrise thead th.ford i.m-skole{border-left:3px solid var(--blekk)}
+.matrise thead th.ford i.m-ref{border-left:2px dashed var(--blekk2);margin-left:8px}
+.matrise td.ford{padding:4px 12px;min-width:150px}
+.fordeling{width:100%;height:28px;display:block}
 .lenker{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:-6px}
 .lenker .lenkeknapp{padding:3px 0}
+/* Brede skjermer: filterlinjen ligger fast øverst, og tabellen og utviklingen står side om side som én flate.
+   Med «Alle trinn» blir tabellen for bred til det, så da står de under hverandre. */
+@media (min-width:1100px){
+  section[aria-label="Filtre"]{position:sticky;top:0;z-index:40;padding:12px 18px;box-shadow:0 8px 20px -12px rgba(0,0,0,.25)}
+  .filtre{gap:10px 14px}
+  .filtre .felt{flex:1 1 150px}
+  .filtre .felt.skolefelt{flex:3 1 460px;max-width:none}
+  .skolefelt input{max-width:none}
+  .side:not(.stablet){display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);column-gap:0;align-items:stretch}
+  .side:not(.stablet)>*{grid-column:1/-1}
+  .side:not(.stablet) #resultater{grid-column:1;border-radius:10px 0 0 10px;border-right:0}
+  .side:not(.stablet) #utvikling{grid-column:2;border-radius:0 10px 10px 0;border-left:1px dashed var(--linje)}
+  .side:not(.stablet) #utvikling .korthode{flex-direction:column;align-items:stretch}
+  .side:not(.stablet) .paneler{grid-template-columns:1fr}
+}
 @media (max-width:640px){
   .matrise th:first-child,.matrise td:first-child{min-width:112px;max-width:132px;font-size:13px;padding:6px}
+  .matrise tr.ind td:first-child{padding-left:20px}
   tr.sp td:first-child{padding-left:12px;font-size:12px}
   .matrise thead th:not(:first-child){min-width:82px}
 }
 @media print{
   :root,:root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:light;
     --plan:#fff;--flate:#fff;--blekk:#000;--blekk2:#444;--linje:#ccc;--linje2:#999;--d0:#eee;
-    --pos1:#cce3fd;--pos2:#84b9f3;--neg1:#fbd9d6;--neg2:#f3a39d;--serie:#1f6fd0;--ref:#666}
+    --pos1:#cce3fd;--pos2:#84b9f3;--neg1:#fbd9d6;--neg2:#f3a39d;--serie:#1f6fd0;--ref:#666;
+    --skole1:#0d6e75;--skole2:#7b4fd6;--skole3:#c48a00;--skole4:#4b5763;--skole5:#8a6a3b;--skole6:#6b7f1f}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .nivaa,section[aria-label="Filtre"],#alle,.lenker,#tips,#utvikling .felt{display:none!important}
   .side{max-width:none;padding:0;gap:12px}
@@ -526,7 +557,7 @@ function lagCelle(enhet,m,erSp,t,erRef,trinn,start){
   const td=el("td",{class:"c"+(start?" start":"")});
   if(v==null){td.append(el("div",{class:"celle tom",text:"–"}));return td;}
   const c=el("div",{class:"celle "+(erRef?"noytral":klasse(t,d))},el("b",{text:fmt(v,t)+enhetSuffiks(t)}));
-  if(d!=null&&t!=="del")c.append(el("small",{text:fmtD(d,t)}));
+  if(d!=null&&t!=="del"){const k=klasse(t,d);c.append(el("small",{text:(k&&k!=="noytral"?(d>0?"▲ ":"▼ "):"")+fmtD(d,t)}));}
   const fjor=T.aar>0?verdi(enhet,m,T.aar-1,erSp,trinn):null;
   td.append(c);
   td.addEventListener("mousemove",e=>{
@@ -552,9 +583,35 @@ function kolonner(){
   return [...visteTrinn().map((k,i)=>({id:T.ref,trinn:k,ref:true,start:i===0})),
     ...T.skoler.flatMap(id=>{const tr=skoleTrinn(id);return (tr.length?tr:[null]).map((k,i)=>({id,trinn:k,start:i===0}));})];
 }
+const skoleFarge=i=>"var(--skole"+(i%6+1)+")";
+/* Fordelingen for alle skoler i landet på én indikator: stolper for skolene, en strek for hver valgt skole
+   og en stiplet strek for det man sammenligner med. Gir også teksten til hjelpeboksen og skjermlesere. */
+function fordeling(m,t){
+  const so=D.skoler.map(k=>verdi(k.id,m,T.aar)).filter(v=>v!=null).sort((a,b)=>a-b);
+  if(so.length<20)return null;
+  const steg=erSkala(t)?0.1:1,lo=Math.floor(so[Math.floor(so.length*0.01)]/steg)*steg-steg/2,hi=Math.ceil(so[so.length-1]/steg)*steg+steg/2;
+  const nb=Math.max(1,Math.round((hi-lo)/steg)),c=new Array(nb).fill(0);
+  so.forEach(v=>c[Math.max(0,Math.min(nb-1,Math.floor((v-lo)/steg+1e-9)))]++);
+  const W=300,H=28,bw=W/nb,mx=Math.max(...c),xr=v=>Math.max(2,Math.min(W-2,(v-lo)/(hi-lo)*W));
+  const r=verdi(T.ref,m,T.aar),valgte=T.skoler.map((id,i)=>({id,i,v:verdi(id,m,T.aar)})).filter(o=>o.v!=null);
+  const tekst=["Alle skoler i landet: "+so.length+" skoler med tall"];
+  if(r!=null)tekst.push(A.navn[T.ref]+": "+fmt(r,t)+enhetSuffiks(t));
+  valgte.forEach(o=>tekst.push(A.navn[o.id]+": "+fmt(o.v,t)+enhetSuffiks(t)));
+  const g=s("svg",{viewBox:"0 0 "+W+" "+H,class:"fordeling",preserveAspectRatio:"none",role:"img","aria-label":tekst.join(". ")});
+  c.forEach((n,i)=>{if(n)g.append(s("rect",{x:i*bw+0.5,y:H-Math.max(1.5,n/mx*(H-4)),width:Math.max(0.5,bw-1),height:Math.max(1.5,n/mx*(H-4)),fill:"var(--linje2)",opacity:".75"}));});
+  if(r!=null)g.append(s("line",{x1:xr(r),x2:xr(r),y1:0,y2:H,stroke:"var(--blekk2)","stroke-width":1.2,"stroke-dasharray":"3 2","vector-effect":"non-scaling-stroke"}));
+  // Like eller nesten like verdier skyves litt fra hverandre, så strekene ikke skjuler hverandre.
+  const pos=valgte.map(o=>({i:o.i,x:xr(o.v)})).sort((a,b)=>a.x-b.x),av=8;
+  for(let i=1;i<pos.length;i++)if(pos[i].x-pos[i-1].x<av)pos[i].x=pos[i-1].x+av;
+  if(pos.length&&pos[pos.length-1].x>W-2){pos[pos.length-1].x=W-2;for(let i=pos.length-2;i>=0;i--)if(pos[i+1].x-pos[i].x<av)pos[i].x=pos[i+1].x-av;}
+  pos.forEach(p=>g.append(s("line",{x1:p.x,x2:p.x,y1:0,y2:H,stroke:skoleFarge(p.i),"stroke-width":3,"vector-effect":"non-scaling-stroke"})));
+  return {g,tekst};
+}
 function tegnMatrise(){
   const tab=$("matrise");tab.replaceChildren();tab.classList.toggle("alle",erAlle());
-  const kol=kolonner(),hode=el("thead");
+  document.querySelector(".side").classList.toggle("stablet",erAlle());
+  // Fordelingen blant alle skoler får plass med inntil fire valgte skoler, og ikke med «Alle trinn».
+  const kol=kolonner(),hode=el("thead"),medFord=!erAlle()&&T.skoler.length<=4,bredde=kol.length+1+(medFord?1:0);
   if(erAlle()){
     const r1=el("tr",null,el("th",{scope:"col"})),r2=el("tr",null,el("th",{text:"Indikator",scope:"col"}));
     kol.forEach((k,i)=>{
@@ -584,35 +641,44 @@ function tegnMatrise(){
         if(n!=null)th.append(el("span",{text:n+" svar"}));
         else if(!sk.t.includes(T.trinn))th.append(el("span",{class:"hint",text:"har tall for "+trinnListe(sk.t)}));
         else th.append(el("span",{text:"ingen tall"}));
+        th.style.boxShadow="inset 0 3px 0 "+skoleFarge(T.skoler.indexOf(k.id));
       }
       hr.append(th);
     });
+    if(medFord)hr.append(el("th",{scope:"col",class:"ford"},el("b",{text:"Blant alle skoler i landet"}),
+      el("span",null,...(T.skoler.length?[el("i",{class:"m-skole"}),T.skoler.length===1?"skolen":"skolene"]:[]),el("i",{class:"m-ref"}),A.navn[T.ref])));
     hode.append(hr);
   }
   const tb=el("tbody");
   let forrige="snitt";
   D.maal.forEach(m=>{
-    if(m.gruppe!=="snitt"&&forrige==="snitt")tb.append(el("tr",{class:"skille"},el("td",{colspan:kol.length+1,text:"Ikke med i snittet"})));
+    if(m.gruppe!=="snitt"&&forrige==="snitt")tb.append(el("tr",{class:"skille"},el("td",{colspan:bredde,text:"Ikke med i snittet"})));
     forrige=m.gruppe;
     const harSp=m.sp.length>0, apen=!!T.apne[m.id];
     const tr=el("tr",{class:"ind"+(m.type==="snitt"?" snitt":"")+(apen?" apen":"")+(m.id===T.maal?" valgt":""),tabindex:"0","aria-expanded":harSp?String(apen):null});
     tr.append(el("td",null,el("span",{class:"pil",text:harSp?"▸":""}),m.navn));
     kol.forEach(k=>tr.append(lagCelle(k.id,m.id,false,m.type,!!k.ref,k.trinn,k.start)));
+    if(medFord){
+      const f=fordeling(m.id,m.type),td=el("td",{class:"ford"},f?f.g:"");
+      if(f){td.addEventListener("mousemove",e=>visTips(e,f.tekst));td.addEventListener("mouseleave",skjulTips);}
+      tr.append(td);
+    }
     const velg=()=>{T.maal=m.id;$("maal").value=m.id;if(harSp){T.apne[m.id]=!T.apne[m.id];if(T.apne[m.id])lastSp();}lagre();visAntall=VIS_STEG;tegnAlt();};
     tr.addEventListener("click",velg);tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();velg();}});
     tb.append(tr);
     if(apen){
-      if(!spKlar()){tb.append(el("tr",{class:"sp"},el("td",{colspan:kol.length+1,text:"Henter spørsmålene …"})));}
+      if(!spKlar()){tb.append(el("tr",{class:"sp"},el("td",{colspan:bredde,text:"Henter spørsmålene …"})));}
       else m.sp.forEach(q=>{
         const r=el("tr",{class:"sp"},el("td",{text:q.navn}));
         kol.forEach(k=>r.append(lagCelle(k.id,q.id,true,m.type,!!k.ref,k.trinn,k.start)));
+        if(medFord)r.append(el("td",{class:"ford"}));
         tb.append(r);
       });
     }
   });
   tab.append(hode,tb);
   const p=D.prog.find(x=>x.kode===T.prog);
-  $("res-under").textContent=D.aar[T.aar]+", "+trinnTekst()+(p?", "+(p.kode==="A"?"alle utdanningsprogram":p.navn.toLowerCase()):"")+". "+(erAlle()?"Hver skole har én kolonne per trinn den har tall for. ":"")+"Klikk på en indikator for å se spørsmålene bak.";
+  $("res-under").textContent=D.aar[T.aar]+", "+trinnTekst()+(p?", "+(p.kode==="A"?"alle utdanningsprogram":p.navn.toLowerCase()):"")+". "+(erAlle()?"Hver skole har én kolonne per trinn den har tall for. ":"")+"Klikk på en indikator for å se spørsmålene bak."+(!erAlle()&&!medFord?" Fordelingen blant alle skoler vises når du har valgt fire skoler eller færre.":"");
   const f=$("forklaring");f.replaceChildren(el("span",{text:"Mot "+A.navn[T.ref]+(erAlle()?" på samme trinn":"")+":"}));
   [["neg2","klart lavere"],["neg1","lavere"],["","omtrent likt"],["pos1","høyere"],["pos2","klart høyere"]].forEach(([k,t])=>{
     const i=el("i",{class:k});if(!k)i.style.background="var(--d0)";f.append(el("span",null,i,t));});
@@ -649,9 +715,10 @@ function spre(merker,avstand,bunn){
 function tegnUtvikling(){
   const boks=$("paneler"),tegn=$("tegn");boks.replaceChildren();tegn.replaceChildren();
   const m=T.maal,t=type(m),mn=D.maalMap[m].navn,alle=erAlle(),koder=trinnKoder(),n=D.aar.length;
-  const farge=k=>alle?"var(--s"+(koder.indexOf(k)+1)+")":"var(--serie)";
+  const farge=(k,ri)=>alle?"var(--s"+(koder.indexOf(k)+1)+")":tom?"var(--serie)":skoleFarge(ri);
   const strek=(f,stiplet)=>{const i=el("i");i.style.borderTop=(stiplet?"2px dashed ":"2.5px solid ")+f;return i;};
   const tom=!T.skoler.length;   // uten valgte skoler vises utviklingen for det man sammenligner med
+  // Hver skole har sin farge, den samme som i tabellen.
   $("utv-under").textContent=mn+", "+trinnTekst()+". "+(tom?"Ingen skoler er valgt, så ruten viser "+A.navn[T.ref]+". ":"")+(alle?"Én linje per trinn"+(tom?". ":", uten sammenligningslinje. "):"")+(tom?"":"Samme skala i alle rutene.")+(erSkala(t)?" Skala 1–5.":" Prosent.");
   // Én rute per skole: vanligvis skolens linje og sammenligningen, med «Alle trinn» én linje per trinn.
   const ruter=(tom?[T.ref]:T.skoler).map(id=>({id,serier:(alle?koder:[T.trinn]).map(k=>({kode:k,a:D.aar.map((_,i)=>verdi(id,m,i,false,k))})).filter(se=>!alle||se.a.some(v=>v!=null))}));
@@ -660,7 +727,7 @@ function tegnUtvikling(){
   if(!verdier.length){boks.append(el("div",{class:"status",text:"Ingen tall for dette utvalget."}));return;}
   if(alle)koder.filter(k=>ruter.some(r=>r.serier.some(se=>se.kode===k))).forEach(k=>tegn.append(el("span",null,strek(farge(k)),trinnNavn(k))));
   else if(tom)tegn.append(el("span",null,strek(farge()),A.navn[T.ref]));
-  else tegn.append(el("span",null,strek(farge()),"Skolen"),el("span",null,strek("var(--ref)",true),A.navn[T.ref]));
+  else tegn.append(el("span",null,strek("var(--blekk2)"),"Skolen"),el("span",null,strek("var(--ref)",true),A.navn[T.ref]));
   let lo=Math.min(...verdier),hi=Math.max(...verdier);
   if(erSkala(t)){lo=Math.max(1,Math.floor((lo-0.1)*2)/2);hi=Math.min(5,Math.ceil((hi+0.1)*2)/2);}
   else{lo=0;hi=Math.max(10,Math.ceil(hi/10)*10);if(t==="del")hi=100;}
@@ -669,14 +736,14 @@ function tegnUtvikling(){
   const sti=a=>{let d="",pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return;}d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1);pen=true;});return d;};
   const sisteMed=a=>{let i=-1;a.forEach((v,j)=>{if(v!=null)i=j;});return i;};
   const steg=erSkala(t)?0.5:(hi<=20?5:hi<=50?10:25);
-  ruter.forEach(({id,serier})=>{
+  ruter.forEach(({id,serier},ri)=>{
     const g=s("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":A.navn[id]+": "+mn+". "+serier.map(se=>(alle?trinnNavn(se.kode)+": ":"")+D.aar.map((å,i)=>å+" "+fmt(se.a[i],t)).join(", ")).join(". ")});
     for(let v=lo;v<=hi+1e-9;v+=steg){g.append(s("line",{x1:ml,x2:W-mr,y1:y(v),y2:y(v),stroke:"var(--linje)","stroke-width":1}));g.append(s("text",{x:ml-6,y:y(v)+4,"text-anchor":"end"},erSkala(t)?nf1.format(v):String(v)));}
     [0,n-1].forEach(i=>g.append(s("text",{x:x(i),y:H-5,"text-anchor":i?"end":"start"},D.aar[i])));
     if(refS)g.append(s("path",{d:sti(refS),fill:"none",stroke:"var(--ref)","stroke-width":2,"stroke-dasharray":"5 4","stroke-linecap":"round"}));
     const merker=[];
     serier.forEach(se=>{
-      const a=se.a,f=farge(se.kode),sist=sisteMed(a);
+      const a=se.a,f=farge(se.kode,ri),sist=sisteMed(a);
       g.append(s("path",{d:sti(a),fill:"none",stroke:f,"stroke-width":alle?2.2:2.5,"stroke-linejoin":"round","stroke-linecap":"round"}));
       a.forEach((v,i)=>{if(v!=null)g.append(s("circle",{cx:x(i),cy:y(v),r:(i===sist||a[i-1]==null&&a[i+1]==null)?4:2.5,fill:f,stroke:"var(--flate)","stroke-width":1.5}));});
       if(sist<0)return;
@@ -698,7 +765,9 @@ function tegnUtvikling(){
     });
     flate.addEventListener("mouseleave",()=>{sikte.setAttribute("visibility","hidden");skjulTips();});
     g.append(flate);
-    boks.append(el("div",{class:"panel"},el("h3",{text:A.navn[id]}),el("p",{text:A.skole[id]?sted(A.skole[id]):"gjennomsnitt"}),g));
+    const panel=el("div",{class:"panel"},el("h3",{text:A.navn[id]}),el("p",{text:A.skole[id]?sted(A.skole[id]):"gjennomsnitt"}),g);
+    if(!alle&&!tom)panel.style.borderTop="3px solid "+skoleFarge(ri);
+    boks.append(panel);
   });
 }
 
