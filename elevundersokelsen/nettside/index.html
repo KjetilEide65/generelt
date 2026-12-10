@@ -194,6 +194,9 @@ svg .verdi{fill:var(--blekk);font-weight:600}
   .side:not(.stablet) #utvikling{grid-column:2;border-radius:0 10px 10px 0;border-left:1px dashed var(--linje)}
   .side:not(.stablet) #utvikling .korthode{flex-direction:column;align-items:stretch}
   .side:not(.stablet) .paneler{grid-template-columns:1fr}
+  /* Litt smalere kolonner side om side, så fire skoler og fordelingen får plass uten rulling. */
+  .side:not(.stablet) .matrise:not(.alle) th:first-child,.side:not(.stablet) .matrise:not(.alle) td:first-child{min-width:150px}
+  .side:not(.stablet) .matrise:not(.alle) thead th.ford,.side:not(.stablet) .matrise:not(.alle) td.ford{min-width:120px}
 }
 @media (max-width:640px){
   .matrise th:first-child,.matrise td:first-child{min-width:112px;max-width:132px;font-size:13px;padding:6px}
@@ -617,7 +620,6 @@ function fordeling(m,t){
 }
 function tegnMatrise(){
   const tab=$("matrise");tab.replaceChildren();tab.classList.toggle("alle",erAlle());
-  document.querySelector(".side").classList.toggle("stablet",erAlle());
   // Fordelingen blant alle skoler får plass med inntil fire valgte skoler, og ikke med «Alle trinn».
   const kol=kolonner(),hode=el("thead"),medFord=!erAlle()&&T.skoler.length<=4,bredde=kol.length+1+(medFord?1:0);
   if(erAlle()){
@@ -694,7 +696,7 @@ function tegnMatrise(){
       });
     }
   });
-  tab.append(hode,tb);
+  tab.append(hode,tb);tilpassSide();
   const p=D.prog.find(x=>x.kode===T.prog);
   $("res-under").textContent=D.aar[T.aar]+", "+trinnTekst()+(p?", "+(p.kode==="A"?"alle utdanningsprogram":p.navn.toLowerCase()):"")+". "+(erAlle()?"Hver skole har én kolonne per trinn den har tall for. ":"")+"Klikk på en indikator for å se spørsmålene bak."+(!erAlle()&&!medFord?" Fordelingen blant alle skoler vises når du har valgt fire skoler eller færre.":"");
   const f=$("forklaring");f.replaceChildren(el("span",{text:"Mot "+A.navn[T.ref]+(erAlle()?" på samme trinn":"")+":"}));
@@ -702,6 +704,15 @@ function tegnMatrise(){
     const i=el("i",{class:k});if(!k)i.style.background="var(--d0)";f.append(el("span",null,i,t));});
   f.append(el("span",null,el("b",{text:"–"}),"ingen data eller skjermet"));
 }
+// Tabell og utvikling står side om side på brede skjermer, men stables når tabellen ikke får plass
+// (for eksempel fire skoler på en laptop) og alltid med «Alle trinn», så ingen kolonner gjemmes bak rulling.
+function tilpassSide(){
+  const side=document.querySelector(".side"),r=document.querySelector("#resultater .rull");
+  side.classList.remove("stablet");
+  if(erAlle()||(matchMedia("(min-width:1100px)").matches&&r.scrollWidth>r.clientWidth+1))side.classList.add("stablet");
+}
+let sideRamme=0;
+addEventListener("resize",()=>{cancelAnimationFrame(sideRamme);sideRamme=requestAnimationFrame(()=>{if(A)tilpassSide();});});
 /* Enkeltspørsmålene ligger i én fil per fylke og trinn, og hentes først når en indikator åpnes. */
 function spFiler(){
   const f=new Set(["felles"]);T.skoler.forEach(id=>f.add(A.skole[id].f));
