@@ -267,17 +267,31 @@ const kortTrinn=k=>D.kommuner.length?k+".":trinnNavn(k);
 function skoleTrinn(id){return trinnKoder().filter(k=>antall(id,T.aar,k)!=null||D.maal.some(m=>verdi(id,m.id,T.aar,false,k)!=null));}
 /* Startvalget er skolene i gruppen «akademiet» (se grupper.json). Før NRG-skolene kom med, var det navn på «Akademiet». */
 const EGNE_FOER=/^akademiet/i;
-/* «5.–7. trinn» for sammenhengende årstrinn, ellers navnene etter hverandre. */
+/* Årstrinn skrives sammentrukket: «5.–7. trinn» eller «5., 7.–10. trinn». Vg-trinn listes etter hverandre. */
 function trinnListe(koder){
-  const n=koder.map(Number);
-  if(D.kommuner.length&&n.length>1&&n.every((v,i)=>!i||v===n[i-1]+1))return n[0]+".–"+n[n.length-1]+". trinn";
-  return koder.map(trinnNavn).join(", ");
+  if(!D.kommuner.length)return koder.map(trinnNavn).join(", ");
+  const lop=[];
+  koder.map(Number).forEach(v=>{const s=lop[lop.length-1];if(s&&v===s[1]+1)s[1]=v;else lop.push([v,v]);});
+  return lop.map(([a,b])=>a===b?a+".":a+".–"+b+".").join(", ")+" trinn";
 }
 function verdi(enhet,m,aar,erSp,trinn){
   const tr=trinn||T.trinn,kilde=erSp?A.sp[tr]:A.ind[tr]&&A.ind[tr].v, d=kilde&&kilde[enhet]; if(!d)return null;
   const r=d[m+"."+(m==="DELT"?"A":T.prog)]; return r?r[aar]:null;
 }
 function antall(enhet,aar,trinn){const i=A.ind[trinn||T.trinn],d=i&&i.n&&i.n[enhet],r=d&&d[T.prog];return r?r[aar]:null;}
+/* Samlet tall for alle trinn på en enhet: trinnene vektes etter antall svar. Dette er regnet ut her og
+   er ikke et tall Udir publiserer. Trinn uten tall (eller med skjermede tall) holdes utenfor. */
+function samlet(enhet,m,aar){
+  const del=m==="DELT";let sum=0,vekt=0;
+  for(const k of trinnKoder()){
+    const v=verdi(enhet,m,aar,false,k),i=A.ind[k],nd=i&&i.n&&i.n[enhet],nr=nd&&nd[del?"A":T.prog],n=nr?nr[aar]:null;
+    if(v==null||!n)continue;
+    if(del){if(v>0){sum+=n;vekt+=n/(v/100);}}   // deltakelse: svar delt på antall elever
+    else{sum+=v*n;vekt+=n;}
+  }
+  return vekt?rund(del?sum/vekt*100:sum/vekt,type(m)):null;
+}
+function samletAntall(enhet,aar){let sum=0,har=false;for(const k of trinnKoder()){const n=antall(enhet,aar,k);if(n!=null){sum+=n;har=true;}}return har?sum:null;}
 function klasse(t,d){
   if(d==null||t==="del")return "noytral";
   const a=Math.abs(d), g=t==="mob"?[1.5,4]:[0.15,0.35];
@@ -299,7 +313,7 @@ async function lastNivaa(nokkel){
   meta.skoler.forEach(k=>{a.navn[k.id]=k.navn;a.skole[k.id]=k;});
   const siste=meta.aar.length-1,koder=meta.trinn.map(t=>t.kode),l=hentLagret(K.lager);
   const forste=K.trinnValg.find(k=>koder.includes(k))||koder[0];
-  const t={skoler:[],aar:siste,trinn:forste,listeTrinn:forste,prog:"A",ref:"I",maal:meta.maal[0].id,apne:{}};
+  const t={skoler:[],aar:siste,trinn:forste,listeTrinn:ALLE,prog:"A",ref:"I",maal:meta.maal[0].id,apne:{}};
   // Startvalg: Akademiets skoler med tall siste skoleår, på det trinnet flest av dem har.
   meta.grupper=meta.grupper||[];
   const egne=meta.skoler.filter(k=>(k.g||[]).includes("akademiet")&&k.s===siste);
@@ -355,7 +369,7 @@ async function byttNivaa(nokkel){
 }
 async function byttTrinn(trinn){
   const mitt=++lop,a=A;
-  if(trinn===ALLE&&!erAlle())T.listeTrinn=T.trinn;   // skolelisten fortsetter på trinnet som ble vist
+  if(trinn===ALLE&&!erAlle())T.listeTrinn=ALLE;   // skolelisten viser da også alle trinn, samlet per skole
   T.trinn=trinn;$("trinn").value=trinn;lagre();
   if(trinn===ALLE||!a.ind[trinn]||a.ind[trinn].then)$("res-under").textContent="Henter tall for "+(trinn===ALLE?"alle trinn":trinnNavn(trinn))+" …";
   try{await lastValgteTrinn(a,trinn);}catch(e){if(mitt===lop)status("Kunne ikke laste tallene ("+e.message+").");return;}
@@ -384,7 +398,7 @@ function fyllFiltre(){
   $("sok").placeholder="Søk etter skole, f.eks. «"+A.K.sokEks+"»";$("sok").value="";
   fyll("aar",D.aar.map((a,i)=>opt(i,a)),T.aar);
   fyll("trinn",[opt(ALLE,"Alle trinn"),...D.trinn.map(t=>opt(t.kode,t.navn))],T.trinn);
-  fyll("l-trinn",D.trinn.map(t=>opt(t.kode,t.navn)),T.listeTrinn);
+  fyll("l-trinn",[opt(ALLE,"Alle trinn samlet"),...D.trinn.map(t=>opt(t.kode,t.navn))],T.listeTrinn);
   $("felt-prog").hidden=!D.prog.length;
   fyll("prog",D.prog.map(p=>opt(p.kode,p.navn)),T.prog);
   const fg=el("optgroup",{label:"Fylker"});aktive.forEach(f=>fg.append(opt(f.id,f.navn)));
@@ -660,17 +674,20 @@ function tegnUtvikling(){
 /* ---------- Alle skoler ---------- */
 function tegnListe(){
   const tab=$("liste");tab.replaceChildren();
-  const lt=erAlle()?T.listeTrinn:T.trinn;   // listen rangerer alltid ett trinn om gangen
+  // Listen rangerer ett trinn om gangen, eller alle trinn slått sammen til ett tall per skole.
+  const lt=erAlle()?T.listeTrinn:T.trinn,sammen=lt===ALLE;
   $("felt-ltrinn").hidden=!erAlle();$("l-trinn").value=T.listeTrinn;
   const gr=$("l-gruppe").value,gruppe=D.grupper.find(g=>g.id===gr);
   const m=T.maal,t=type(m),fy=$("l-fylke").value,ko=$("l-kommune").value,ei=$("l-eier").value,minSvar=Number($("l-svar").value),q=$("l-sok").value.trim().toLowerCase();
-  const r=verdi(T.ref,m,T.aar,false,lt);
+  const hent=(id,aar)=>sammen?samlet(id,m,aar):verdi(id,m,aar,false,lt);
+  const svar=id=>sammen?samletAntall(id,T.aar):antall(id,T.aar,lt);
+  const r=hent(T.ref,T.aar);
   const lavBest=t==="mob";
-  const alle=D.skoler.map(k=>({k,v:verdi(k.id,m,T.aar,false,lt)})).filter(o=>o.v!=null);
+  const alle=D.skoler.map(k=>({k,v:hent(k.id,T.aar)})).filter(o=>o.v!=null);
   alle.sort((a,b)=>(lavBest?a.v-b.v:b.v-a.v)||a.k.navn.localeCompare(b.k.navn,"nb"));
   let rang=0,forrige=null;alle.forEach((o,i)=>{if(o.v!==forrige){rang=i+1;forrige=o.v;}o.rang=rang;});
-  const vis=alle.filter(o=>(!gr||(o.k.g||[]).includes(gr))&&(!fy||o.k.f===fy)&&(!ko||o.k.k===ko)&&(!ei||o.k.e===ei)&&(!minSvar||(antall(o.k.id,T.aar,lt)||0)>=minSvar)&&(!q||o.k.navn.toLowerCase().includes(q)));
-  $("alle-under").textContent=D.maalMap[m].navn+", "+D.aar[T.aar]+", "+trinnNavn(lt)+". "+vis.length+" av "+alle.length+" skoler med tall passer med utvalget"+(lavBest?", lavest andel først.":", høyest først.")+(gruppe?" "+gruppe.merknad:"");
+  const vis=alle.filter(o=>(!gr||(o.k.g||[]).includes(gr))&&(!fy||o.k.f===fy)&&(!ko||o.k.k===ko)&&(!ei||o.k.e===ei)&&(!minSvar||(svar(o.k.id)||0)>=minSvar)&&(!q||o.k.navn.toLowerCase().includes(q)));
+  $("alle-under").textContent=D.maalMap[m].navn+", "+D.aar[T.aar]+", "+(sammen?"alle trinn samlet":trinnNavn(lt))+". "+vis.length+" av "+alle.length+" skoler med tall passer med utvalget"+(lavBest?", lavest andel først.":", høyest først.")+(gruppe?" "+gruppe.merknad:"")+(sammen?" Det samlede tallet er regnet ut her ved å vekte trinnene etter antall svar. Udir publiserer ikke slike tall, og skoler med ulike trinn er ikke uten videre sammenlignbare.":"");
   // Er listen snevret inn til et overkommelig antall, kan hele utvalget sammenlignes samlet.
   const h=$("l-handling"),ids=vis.map(o=>o.k.id);h.replaceChildren();
   if(gr||fy||ko||ei||q||minSvar){
@@ -692,11 +709,11 @@ function tegnListe(){
   if(!vis.length)tb.append(el("tr",null,el("td",{colspan:6,class:"status",text:"Ingen skoler med tall i dette utvalget."})));
   const rad=o=>{
     const k=o.k,med=T.skoler.includes(k.id);
-    const fjor=T.aar>0?verdi(k.id,m,T.aar-1,false,lt):null;
+    const fjor=T.aar>0?hent(k.id,T.aar-1):null;
     const st=el("div",{class:"stolpe"});const i=el("i");i.style.width=pst(o.v)+"%";st.append(i);
     if(r!=null){const u=el("u");u.style.left="calc("+pst(r)+"% - 1px)";st.append(u);}
-    const navnTd=el("td",null,k.navn);if(k.e==="P")navnTd.append(el("span",{class:"merke",text:"privat"}));navnTd.append(el("small",{text:stedLang(k)}));
-    const n=antall(k.id,T.aar,lt);
+    const navnTd=el("td",null,k.navn);if(k.e==="P")navnTd.append(el("span",{class:"merke",text:"privat"}));navnTd.append(el("small",{text:stedLang(k)+(sammen?" · "+trinnListe(trinnKoder().filter(x=>verdi(k.id,m,T.aar,false,x)!=null)):"")}));
+    const n=svar(k.id);
     const tr=el("tr",{class:"rad"+(med?" med":""),tabindex:"0","aria-pressed":String(med)},
       el("td",{class:"t",text:String(o.rang)}),navnTd,el("td",{class:"t",text:fmt(o.v,t)+enhetSuffiks(t)}),el("td",null,st),
       el("td",{class:"t",text:fjor!=null?fmtD(rund(o.v-fjor,t),t):"–"}),el("td",{class:"t",text:n!=null?String(n):"–"}));

@@ -8,10 +8,22 @@
    "merknad": "Skoler med navn som begynner med «Akademiet», samt Norges Realfagsgymnas og Norges Realfagsungdomsskole."
   },
   {
+   "id": "blakors",
+   "navn": "Blå Kors",
+   "monster": "blå kors",
+   "merknad": "Skoler med «Blå Kors» i navnet."
+  },
+  {
    "id": "danielsen",
    "navn": "Danielsen",
    "monster": "danielsen",
    "merknad": "Skoler med «Danielsen» i navnet."
+  },
+  {
+   "id": "hoppensprett",
+   "navn": "Hoppensprett",
+   "monster": "hoppensprett",
+   "merknad": "Skoler med «Hoppensprett» i navnet."
   },
   {
    "id": "internasjonale",
@@ -148,6 +160,12 @@
    "merknad": "Medlemmer av Kristne Friskolers Forbund, etter medlemslisten på kff.no 10.12.2026. Kristne skoler som ikke er medlem, er ikke med."
   },
   {
+   "id": "metis",
+   "navn": "Metis",
+   "monster": "^metis\\b",
+   "merknad": "Skoler med navn som begynner med «Metis»."
+  },
+  {
    "id": "montessori",
    "navn": "Montessori",
    "monster": "montessori",
@@ -158,6 +176,12 @@
    "navn": "NTG",
    "monster": "^norges toppidrettsgymnas",
    "merknad": "Skoler med navn som begynner med «Norges Toppidrettsgymnas»."
+  },
+  {
+   "id": "oasen",
+   "navn": "Oasen",
+   "monster": "^oasen\\b",
+   "merknad": "Skoler med navn som begynner med «Oasen»."
   },
   {
    "id": "steiner",
