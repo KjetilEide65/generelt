@@ -44,6 +44,8 @@ Videregående ligger på `#videregaende` og grunnskole på `#grunnskole`.
   åtte av dem har tall. Mobbing og deltakelse er ikke med.
 - Indikatoren «Utdanning og yrkesveiledning» er tatt helt ut for videregående. For grunnskole
   vises den (den finnes bare på ungdomstrinnet), men er holdt utenfor snittet.
+- For grunnskole kan 8.–10. trinn og 7.–10. trinn velges som samlede trinngrupper. Tallene slås da
+  sammen på siden, vektet etter antall svar. Udir publiserer ikke slike samlede tall.
 - Tall Udir har skjermet av personvernhensyn vises som «–».
 
 ## Skolegrupper
