@@ -1,10 +1,11 @@
-name: Publiser Elevundersøkelsen-siden
+name: Publiser nettsidene
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "elevundersokelsen/nettside/**"
+      - "norskeskoler/nettside/**"
       - ".github/workflows/publiser-nettside.yml"
 
 permissions:
@@ -21,10 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Elevundersøkelsen-siden ligger på roten som før. Designutkastet ligger i norskeskoler/.
+      - name: Sett sammen sidene
+        run: |
+          mkdir -p _site/norskeskoler
+          cp -r elevundersokelsen/nettside/. _site/
+          cp -r norskeskoler/nettside/. _site/norskeskoler/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: elevundersokelsen/nettside
+          path: _site
 
   publiser:
     needs: pakk

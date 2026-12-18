@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lister – Norske skoler (utkast)</title>
+<link rel="icon" href="assets/ikon.svg">
+<link rel="stylesheet" href="assets/stil.css">
+</head>
+<body data-side="lister">
+<div data-topp></div>
+<main id="innhold">
+<div class="sidehode" data-km="lister-hode" data-km-tittel="Toppen av listesiden: tittel og budskap"><div class="ramme"><span class="overlinje">Lister</span><h1>Skolene, sortert på ett tall om gangen</h1><p class="ingress">Velg skoleslag og tall. Hver liste kommer med en forklaring av hva tallet forteller, og hva det ikke forteller. Vi lager ingen samlet kåring av «Norges beste skole».</p></div></div>
+<div class="ramme seksjon seksjon--tett">
+<div class="filter" data-km="lister-filter" data-km-tittel="Valgene over listen">
+<div class="felt"><span class="etikett">Skoleslag</span><div class="segment" role="group" aria-label="Skoleslag"><button type="button" data-slag="vgs" aria-pressed="true">Videregående</button><button type="button" data-slag="gs" aria-pressed="false">Grunnskole</button></div></div>
+<div class="felt"><label for="f-ind">Tall</label><select id="f-ind"></select></div>
+<div class="felt"><label for="f-fylke">Område</label><select id="f-fylke"></select></div>
+<div class="felt"><label for="f-eier">Eierform</label><select id="f-eier"><option value="">Alle</option><option value="off">Offentlige</option><option value="priv">Private</option></select></div>
+<div class="felt" style="align-self:end"><label class="bryter" style="text-transform:none;letter-spacing:0;font-size:.93rem;color:var(--blekk);min-height:44px"><input type="checkbox" id="f-smaa"><span>Skjul skoler under 150 elever</span></label></div>
+</div>
+<div data-km="lister-tabell" data-km-tittel="Selve listen: forklaring, rangering og tabell" style="margin-top:32px">
+<div class="seksjonshode" style="margin-bottom:16px"><div><h2 id="liste-tittel"></h2><p id="liste-antall" class="liten" style="margin-top:6px"></p></div><div class="rad"><a id="sml-lenke" class="knapp knapp--primar knapp--liten" href="sammenlign.html" hidden></a><button class="knapp knapp--sekundar knapp--liten" type="button">Last ned (CSV)</button></div></div>
+<div class="infoboks" id="leseveiledning" style="margin-bottom:18px"></div>
+<div id="liste"></div>
+<p class="kilde"><span id="liste-kilde"></span><a href="om-tallene.html#lister">Slik lager vi listene</a></p>
+</div>
+</div>
+</main>
+<div data-bunn></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/sider.js"></script>
+<script src="assets/kommentar-oppsett.js"></script>
+<script src="assets/kommentar.js"></script>
+</body>
+</html>

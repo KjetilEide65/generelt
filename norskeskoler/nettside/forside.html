@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Norske skoler – finn skolen, se tallene (utkast)</title>
+<link rel="icon" href="assets/ikon.svg">
+<link rel="stylesheet" href="assets/stil.css">
+</head>
+<body data-side="forside">
+<div data-topp></div>
+<main id="innhold">
+
+<section class="helt" data-km="forside-topp" data-km-tittel="Toppen: budskap og søk">
+  <div class="ramme">
+    <div class="helt__inn"><div>
+    <span class="overlinje">Alle grunnskoler og videregående skoler i Norge</span>
+    <h1 style="margin-top:14px">Finn skolen. Se tallene. Forstå hva de betyr.</h1>
+    <p class="ingress">Offentlige tall om norske skoler, samlet på ett sted og forklart på vanlig norsk. Gratis, uten annonser, og med samme regler for alle skoler.</p>
+    <form class="sok" id="sok" role="search">
+      <label class="sr" for="sokefelt">Søk etter skole, kommune eller fylke</label>
+      <div class="sok__felt">
+        <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>
+        <input id="sokefelt" type="search" autocomplete="off" placeholder="Søk etter skole, kommune eller fylke" aria-controls="sokeliste">
+        <button type="submit">Søk</button>
+      </div>
+      <ul class="sok__liste" id="sokeliste" role="listbox" hidden></ul>
+    </form>
+    <div class="snarveier">
+      <span>Prøv:</span>
+      <a href="skole.html?id=tindvik-vgs">Tindvik videregående skole</a>
+      <a href="skole.html?id=lyngasen-skole">Lyngåsen skole</a>
+      <a href="kommune.html?id=tindvik">Skoler i Tindvik</a>
+      <a href="lister.html">Lister for videregående</a>
+    </div>
+    </div><aside class="helt__eksempel" id="helteksempel" aria-label="Eksempel på en skoleside"></aside></div>
+    <div class="tillitsrad">
+      <span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 8 14.5 16 5.5"/></svg>Tall fra Utdanningsdirektoratet, SSB og skoleregisteret</span>
+      <span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 8 14.5 16 5.5"/></svg>Sist oppdatert 17. desember 2026</span>
+      <span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 8 14.5 16 5.5"/></svg>Ingen annonser, ingen betalt plassering</span>
+      <span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 8 14.5 16 5.5"/></svg>Åpen metode og åpne data</span>
+    </div>
+  </div>
+</section>
+
+<section class="seksjon" data-km="forside-innganger" data-km-tittel="Innganger for ulike brukere">
+  <div class="ramme">
+    <div class="seksjonshode"><div><span class="overlinje">Kom i gang</span><h2 style="margin-top:8px">Hva vil du finne ut?</h2></div></div>
+    <div class="rutenett" style="--min:250px">
+      <a class="kort kort--lenke" href="kommune.html?id=tindvik">
+        <span class="kort__ikon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+        <h3>Hvordan er skolene der jeg bor?</h3>
+        <p class="liten dempet">Se alle skolene i kommunen din side om side, med trivsel, resultater og skolens bidrag.</p>
+        <span class="liten pil" style="margin-top:auto;color:var(--merke);font-weight:600">Finn kommunen</span>
+      </a>
+      <a class="kort kort--lenke" href="lister.html?slag=vgs">
+        <span class="kort__ikon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.500 12 5l9 4.500-9 4.500-9-4.500Z"/><path d="M7 12v4.500c1.500 1.300 3.200 2 5 2s3.500-.700 5-2V12"/></svg></span>
+        <h3>Jeg skal velge videregående</h3>
+        <p class="liten dempet">Sammenlign skoler, utdanningsprogram og poenggrenser, og se hva elevene selv mener.</p>
+        <span class="liten pil" style="margin-top:auto;color:var(--merke);font-weight:600">Se videregående skoler</span>
+      </a>
+      <a class="kort kort--lenke" href="sammenlign.html">
+        <span class="kort__ikon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>
+        <h3>Jeg jobber i skolen</h3>
+        <p class="liten dempet">Sammenlign skolen din med lignende skoler, og se utviklingen over fem år.</p>
+        <span class="liten pil" style="margin-top:auto;color:var(--merke);font-weight:600">Sammenlign skoler</span>
+      </a>
+      <a class="kort kort--lenke" href="om-tallene.html#data">
+        <span class="kort__ikon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></span>
+        <h3>Jeg er journalist eller forsker</h3>
+        <p class="liten dempet">Last ned tallene, les metoden og se når nye tall kommer.</p>
+        <span class="liten pil" style="margin-top:auto;color:var(--merke);font-weight:600">Data og metode</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="seksjon seksjon--flate" data-km="forside-lister" data-km-tittel="Utforsk listene">
+  <div class="ramme">
+    <div class="seksjonshode">
+      <div><span class="overlinje">Lister</span><h2 style="margin-top:8px">Skolene som skiller seg ut</h2><p>Vi lager ikke én liste over «Norges beste skole». Vi lager flere lister, én for hvert tall, og forteller hva hver av dem kan og ikke kan brukes til.</p></div>
+      <a class="knapp knapp--sekundar" href="lister.html">Se alle listene</a>
+    </div>
+    <div class="rutenett" style="--min:290px" id="forsidelister"></div>
+    <p class="mikro" style="margin-top:16px">Skoleåret 2026–27. Skoler med for få elever er ikke med. <a href="om-tallene.html#lister">Slik lager vi listene</a></p>
+  </div>
+</section>
+
+<section class="seksjon" data-km="forside-tre" data-km-tittel="Tre måter å se en skole på">
+  <div class="ramme">
+    <div class="seksjonshode"><div><span class="overlinje">Slik leser du en skole</span><h2 style="margin-top:8px">Tre måter å se en skole på</h2><p>Ett enkelt tall forteller aldri hele historien. Derfor viser vi alltid tre sider av skolen, og sier tydelig hva hver av dem forteller.</p></div></div>
+    <div class="rutenett" style="--min:280px">
+      <div class="kort kort--flat stabel" style="--gap:10px">
+        <span class="lapp lapp--merke" style="width:fit-content">1</span>
+        <h3>Elevenes stemme</h3>
+        <p class="dempet">Trivsel, motivasjon, støtte fra lærerne og mobbing, slik elevene selv svarer i Elevundersøkelsen.</p>
+        <p class="liten" style="border-top:1px solid var(--linje-2);padding-top:10px"><strong>Forteller:</strong> hvordan elevene opplever skolehverdagen.<br><strong>Forteller ikke:</strong> noe om faglig nivå.</p>
+      </div>
+      <div class="kort kort--flat stabel" style="--gap:10px">
+        <span class="lapp lapp--merke" style="width:fit-content">2</span>
+        <h3>Faglige resultater</h3>
+        <p class="dempet">Nasjonale prøver, karakterer, grunnskolepoeng og fravær.</p>
+        <p class="liten" style="border-top:1px solid var(--linje-2);padding-top:10px"><strong>Forteller:</strong> hva elevene oppnår.<br><strong>Forteller ikke:</strong> om det skyldes skolen eller elevenes utgangspunkt.</p>
+      </div>
+      <div class="kort kort--flat stabel" style="--gap:10px">
+        <span class="lapp lapp--merke" style="width:fit-content">3</span>
+        <h3>Skolens bidrag</h3>
+        <p class="dempet">Resultatene sett opp mot det man kunne vente ut fra hvor elevene startet. Beregnet av SSB for Utdanningsdirektoratet, foreløpig bare for grunnskolen.</p>
+        <p class="liten" style="border-top:1px solid var(--linje-2);padding-top:10px"><strong>Forteller:</strong> det nærmeste vi kommer hva skolen selv tilfører.<br><strong>Forteller ikke:</strong> noe sikkert om små skoler.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="seksjon seksjon--flate" data-km="forside-nytt" data-km-tittel="Nytt i tallene og datakalender">
+  <div class="ramme">
+    <div class="rutenett" style="--min:320px;--gap:56px">
+      <div>
+        <span class="overlinje">Nytt i tallene</span>
+        <h2 style="margin:8px 0 22px">Sist oppdatert</h2>
+        <ul class="nyhetsliste">
+          <li><time datetime="2026-12-17">17. des. 2026</time><div><a href="kommune.html?id=tindvik">Elevtall og lærertetthet per 1. oktober</a><p>Årets tall fra Grunnskolens informasjonssystem (GSI).</p></div></li>
+          <li><time datetime="2026-12-16">16. des. 2026</time><div><a href="lister.html?slag=vgs&ind=miljo">Elevundersøkelsen 2026–27</a><p>Svar fra elever på 5.–10. trinn og Vg1–Vg3. Se hvordan elevene har det på skolen din.</p></div></li>
+          <li><time datetime="2026-11-12">12. nov. 2026</time><div><a href="lister.html?slag=gs&ind=np8les">Nasjonale prøver høsten 2026</a><p>Lesing, regning og engelsk for 5., 8. og 9. trinn.</p></div></li>
+          <li><time datetime="2026-10-14">14. okt. 2026</time><div><a href="lister.html?slag=vgs&ind=fravaer">Fravær 2025–26</a><p>For 10. trinn og videregående skoler.</p></div></li>
+        </ul>
+      </div>
+      <div>
+        <span class="overlinje">Datakalender</span>
+        <h2 style="margin:8px 0 22px">Dette kommer</h2>
+        <ul class="nyhetsliste">
+          <li><time>Februar 2027</time><div><strong>Overganger i videregående</strong><p>Hvor mange som går videre til neste trinn.</p></div></li>
+          <li><time>Mars 2027</time><div><strong>Skolebidrag for grunnskolen</strong><p>Nye beregninger for alle tre hovedtrinn.</p></div></li>
+          <li><time>Juli 2027</time><div><strong>Poenggrenser 2027</strong><p>Førsteinntaket til videregående, alle fylker.</p></div></li>
+        </ul>
+        <a class="knapp knapp--tekst" style="margin-top:8px;padding-left:0" href="om-tallene.html#kilder"><span class="pil">Alle kilder og oppdateringer</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="seksjon seksjon--mork" data-km="forside-tillit" data-km-tittel="Hvorfor kan du stole på tallene?">
+  <div class="ramme">
+    <span class="overlinje">Prinsippene våre</span>
+    <h2 style="margin:8px 0 12px">Hvorfor kan du stole på tallene?</h2>
+    <p style="color:#C5CFDC;max-width:44em;margin-bottom:32px">Vi viser offentlige tall slik de er, uten å pynte på dem. De samme reglene gjelder for alle skoler på siden.</p>
+    <ul class="prinsipper">
+      <li><strong>Samme kilde for alle</strong><span>Alle tall hentes direkte fra offentlige kilder, uten manuell redigering.</span></li>
+      <li><strong>Samme visning for alle</strong><span>Ingen skole kan betale for plassering, og ingen skole er fremhevet.</span></li>
+      <li><strong>Åpen metode</strong><span>Utvalg, beregninger og rådata ligger åpent, så hvem som helst kan etterprøve oss.</span></li>
+      <li><strong>Usikkerhet vises</strong><span>Vi sier fra når tallene er usikre, og skjuler tall som bygger på for få elever.</span></li>
+      <li><strong>Feil rettes åpent</strong><span>Skoler kan melde feil og legge inn sin egen kommentar. Rettelser loggføres.</span></li>
+      <li><strong>Ingen annonser, ingen sporing</strong><span>Vi selger ikke annonser, lister eller data, og bruker ikke sporingskapsler.</span></li>
+    </ul>
+    <a class="knapp knapp--sekundar" style="margin-top:32px" href="om-tallene.html">Les om metoden og hvem som står bak</a>
+  </div>
+</section>
+
+</main>
+<div data-bunn></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/sider.js"></script>
+<script>
+document.addEventListener("ns:klar", function () {
+  var NS = window.NS, rot = document.getElementById("forsidelister");
+  var ex = NS.skole("tindvik-vgs");
+  document.getElementById("helteksempel").innerHTML = '<div class="kort"><span class="overlinje">Slik ser en skoleside ut</span><h3 style="margin-top:6px;font-family:var(--serif);font-size:1.3rem">' + ex.navn + '</h3><p class="mikro" style="margin:2px 0 10px">Videregående · offentlig · ' + ex.elever + " elever</p>" +
+    ["trivsel", "standpunkt", "sluttet"].map(function (k) { var d = NS.IND[k]; return '<div class="miniind"><span>' + d.navn + "</span><b>" + NS.verdi(ex, k) + "</b>" + NS.skala({ def: d, prikker: [{ v: ex.v[k], navn: ex.navn }] }).replace('class="skala"', 'class="skala skala--liten"') + "</div>"; }).join("") +
+    '<a class="liten" style="display:inline-block;margin-top:10px;font-weight:600" href="skole.html?id=' + ex.id + '"><span class="pil">Se hele skolesiden</span></a></div>';
+  var lister = [
+    { slag: "gs", ind: "bidragU", tittel: "Ungdomstrinn: skolens bidrag", tekst: "Skolene der elevene går ut med flere grunnskolepoeng enn forventet ut fra utgangspunktet sitt." },
+    { slag: "vgs", ind: "miljo", tittel: "Videregående: læringsmiljø", tekst: "Skolene der elevene selv gir best tilbakemelding i Elevundersøkelsen." },
+    { slag: "gs", ind: "bidragB", tittel: "Mellomtrinn: skolens bidrag", tekst: "Skolene som løfter elevene mest fra 5. til 7. trinn." }
+  ];
+  rot.innerHTML = lister.map(function (l) {
+    var d = NS.IND[l.ind];
+    var topp = NS.SKOLER.filter(function (s) { return s.slag === l.slag && NS.harTall(s, l.ind) && s.elever >= 150; }).sort(function (a, b) { return b.v[l.ind] - a.v[l.ind]; }).slice(0, 5);
+    return '<div class="kort"><h3>' + l.tittel + '</h3><p class="liten dempet" style="margin-top:4px">' + l.tekst + '</p><ol class="toppliste">' +
+      topp.map(function (s) { return '<li><a href="skole.html?id=' + s.id + '" style="color:inherit;text-decoration:none;font-weight:550">' + NS.esc(s.navn) + '</a><b>' + NS.tall(s.v[l.ind], d.des, d.fortegn) + "</b></li>"; }).join("") +
+      '</ol><a class="knapp knapp--tekst knapp--liten" style="margin-top:10px;padding-left:0" href="lister.html?slag=' + l.slag + "&ind=" + l.ind + '"><span class="pil">Se hele listen</span></a></div>';
+  }).join("");
+});
+</script>
+<script src="assets/kommentar-oppsett.js"></script>
+<script src="assets/kommentar.js"></script>
+</body>
+</html>
